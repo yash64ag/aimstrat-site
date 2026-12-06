@@ -1,0 +1,3 @@
+{
+  "/api/clips/[id]/route": "app/api/clips/[id]/route.js"
+}

@@ -1,0 +1,26 @@
+# AimStrat behind the shared Caddy (the server's front door), same scheme as ClimaClue:
+# Cloudflare (proxied DNS) ends public HTTPS -> Caddy on port 80, or 443 with an internal certificate
+# -> the AimStrat web app on 127.0.0.1:3200 (aimstrat-web.service).
+(aimstrat_site) {
+	encode gzip
+	header X-Content-Type-Options "nosniff"
+	# Clips arrive in parts of 8 MB or more (Cloudflare's free plan allows up to 100 MB per request).
+	request_body {
+		max_size 96MB
+	}
+	reverse_proxy 127.0.0.1:3200
+}
+http://aimstrat.app {
+	import aimstrat_site
+}
+aimstrat.app {
+	tls internal
+	import aimstrat_site
+}
+http://www.aimstrat.app {
+	redir https://aimstrat.app{uri} permanent
+}
+www.aimstrat.app {
+	tls internal
+	redir https://aimstrat.app{uri} permanent
+}

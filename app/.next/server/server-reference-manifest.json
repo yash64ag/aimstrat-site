@@ -1,0 +1,26 @@
+{
+  "node": {
+    "40061a41ae3e87bc5eff3469954bfc5c708b5a78db": {
+      "workers": {
+        "app/app/settings/page": {
+          "moduleId": 30071,
+          "async": true
+        }
+      },
+      "filename": "src/app/app/settings/actions.ts",
+      "exportedName": "savePreferences"
+    },
+    "408a486f2b3401b831a3ab4122e50a40591f35571f": {
+      "workers": {
+        "app/app/settings/page": {
+          "moduleId": 30071,
+          "async": true
+        }
+      },
+      "filename": "src/app/app/settings/actions.ts",
+      "exportedName": "removeAccount"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "WbxCJnow/tQr96HYinoo88cDS/YXzCF5QP5MzJT+Ph0="
+}
