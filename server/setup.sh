@@ -22,7 +22,7 @@ asksecret() { local v; read -r -s -p "$1" v </dev/tty || true; echo >/dev/tty; p
 listening() { ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p'; }
 
 main() {
-  [ "$(id -u)" = 0 ] || { echo "Run as root (with sudo)."; exit 1; }
+  [ "$(id -u)" = 0 ] || { echo "Run as root (log in as root, or put sudo before bash)."; exit 1; }
   command -v apt-get >/dev/null || { echo "This script is for Ubuntu or Debian."; exit 1; }
 
   say "checking the server"
@@ -72,7 +72,8 @@ main() {
     echo "Only the addresses you allow can sign in while AimStrat is closed."
     local email id secret
     email=$(ask "Your email (the one on your Discord account): ")
-    echo "Discord sign-in (discord.com/developers/applications > your app > OAuth2). Leave empty to add later."
+    echo "Discord sign-in (discord.com/developers/applications > your app > OAuth2)."
+    echo "Not ready? Press Enter twice to skip: the site still runs, sign-in is added later."
     id=$(ask "Discord Client ID: ")
     secret=$(asksecret "Discord Client Secret (hidden): ")
     umask 077
@@ -107,7 +108,7 @@ ENV
   echo "app:        $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/)"
   echo "front door: $(curl -s -H 'Host: aimstrat.app' http://127.0.0.1/ | grep -o '<title>[^<]*' | head -1 | sed 's/<title>//')"
   echo "other site on this server before: $before_other  after: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/ || true)"
-  grep -q '^DISCORD_CLIENT_ID=.\+' "$ENVF" || echo "NOTE: Discord isn't set yet, so nobody can sign in. Add it in $ENVF."
+  grep -q '^DISCORD_CLIENT_ID=.\+' "$ENVF" || echo "NOTE: sign-in is off until Discord is added: sudo nano $ENVF, then sudo systemctl restart aimstrat-web"
   echo "Server IPv4 (for Cloudflare's A record): $(curl -fsS -4 https://ifconfig.co 2>/dev/null || hostname -I | cut -d' ' -f1)"
   echo "DONE. Logs: journalctl -u aimstrat-web -n 50"
 }
