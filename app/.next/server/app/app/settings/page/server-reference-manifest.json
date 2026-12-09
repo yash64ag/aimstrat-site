@@ -1,16 +1,6 @@
 {
   "node": {
-    "40771d545fdce632458b54c20448d399d8593e15e7": {
-      "workers": {
-        "app/app/settings/page": {
-          "moduleId": 30071,
-          "async": true
-        }
-      },
-      "exportedName": "savePreferences",
-      "filename": "src/app/app/settings/actions.ts"
-    },
-    "40e985e8e652dd71d30ecb0f72540148c2ca34e10b": {
+    "404bc3b9dfae144b357cbe6f23c54bb2b68565ce6d": {
       "workers": {
         "app/app/settings/page": {
           "moduleId": 30071,
@@ -18,6 +8,16 @@
         }
       },
       "exportedName": "removeAccount",
+      "filename": "src/app/app/settings/actions.ts"
+    },
+    "40a76be07241561b3504740e8410fe54a982a4d8d1": {
+      "workers": {
+        "app/app/settings/page": {
+          "moduleId": 30071,
+          "async": true
+        }
+      },
+      "exportedName": "savePreferences",
       "filename": "src/app/app/settings/actions.ts"
     }
   },
