@@ -1,6 +1,6 @@
 {
   "node": {
-    "408d53737044e06b65aa8850010614cb5eced12ef3": {
+    "401d51c76cd10e72fc632f48d0ace48dd921d408e2": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -10,7 +10,7 @@
       "filename": "src/app/settings/actions.ts",
       "exportedName": "savePreferences"
     },
-    "40e6d88823bd2583f48d0d938c9eec560dcdacc85d": {
+    "407ea19ca70993061031d1c3ea48aeea11ccb6f008": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -22,5 +22,5 @@
     }
   },
   "edge": {},
-  "encryptionKey": "mKpSp4Xx4RTNbo8sbh1Fe4Ia8JQwhXIcw2GOzvYS8xw="
+  "encryptionKey": "hlG21IAAmxIkP01eqUKqDbQH+eOYtpFOZM/PYTF8KzQ="
 }
