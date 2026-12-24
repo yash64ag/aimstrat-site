@@ -1,6 +1,8 @@
 {
   "/_global-error/page": "app/_global-error/page.js",
   "/_not-found/page": "app/_not-found/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/analysis/page": "app/analysis/page.js",
   "/api/auth/[...all]/route": "app/api/auth/[...all]/route.js",
   "/api/clips/[id]/route": "app/api/clips/[id]/route.js",
   "/api/cron/cleanup/route": "app/api/cron/cleanup/route.js",
@@ -14,13 +16,17 @@
   "/api/worker/jobs/[id]/complete/route": "app/api/worker/jobs/[id]/complete/route.js",
   "/api/worker/jobs/[id]/fail/route": "app/api/worker/jobs/[id]/fail/route.js",
   "/api/worker/jobs/[id]/heartbeat/route": "app/api/worker/jobs/[id]/heartbeat/route.js",
-  "/app/clips/[id]/page": "app/app/clips/[id]/page.js",
-  "/app/page": "app/app/page.js",
-  "/app/progress/page": "app/app/progress/page.js",
-  "/app/settings/page": "app/app/settings/page.js",
+  "/billing/page": "app/billing/page.js",
+  "/clips/[id]/page": "app/clips/[id]/page.js",
+  "/contact/page": "app/contact/page.js",
   "/dev/outbox/page": "app/dev/outbox/page.js",
   "/icon.svg/route": "app/icon.svg/route.js",
+  "/my-aim/page": "app/my-aim/page.js",
   "/page": "app/page.js",
+  "/pricing/page": "app/pricing/page.js",
   "/privacy/page": "app/privacy/page.js",
-  "/sign-in/page": "app/sign-in/page.js"
+  "/settings/page": "app/settings/page.js",
+  "/sign-in/page": "app/sign-in/page.js",
+  "/terms/page": "app/terms/page.js",
+  "/upload/page": "app/upload/page.js"
 }

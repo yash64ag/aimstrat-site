@@ -1,0 +1,25 @@
+{
+  "node": {
+    "408d53737044e06b65aa8850010614cb5eced12ef3": {
+      "workers": {
+        "app/settings/page": {
+          "moduleId": 92787,
+          "async": true
+        }
+      },
+      "exportedName": "savePreferences",
+      "filename": "src/app/settings/actions.ts"
+    },
+    "40e6d88823bd2583f48d0d938c9eec560dcdacc85d": {
+      "workers": {
+        "app/settings/page": {
+          "moduleId": 92787,
+          "async": true
+        }
+      },
+      "exportedName": "removeAccount",
+      "filename": "src/app/settings/actions.ts"
+    }
+  },
+  "edge": {}
+}

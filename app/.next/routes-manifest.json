@@ -12,6 +12,30 @@
       "priority": true,
       "statusCode": 308,
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    },
+    {
+      "source": "/app",
+      "destination": "/my-aim",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/app(?:/)?$"
+    },
+    {
+      "source": "/app/progress",
+      "destination": "/my-aim",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/app/progress(?:/)?$"
+    },
+    {
+      "source": "/app/settings",
+      "destination": "/settings",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/app/settings(?:/)?$"
+    },
+    {
+      "source": "/app/clips/:id",
+      "destination": "/clips/:id",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/app/clips(?:/([^/]+?))(?:/)?$"
     }
   ],
   "headers": [
@@ -110,12 +134,12 @@
       "namedRegex": "^/api/worker/jobs/(?<nxtPid>[^/]+?)/heartbeat(?:/)?$"
     },
     {
-      "page": "/app/clips/[id]",
-      "regex": "^/app/clips/([^/]+?)(?:/)?$",
+      "page": "/clips/[id]",
+      "regex": "^/clips/([^/]+?)(?:/)?$",
       "routeKeys": {
         "nxtPid": "nxtPid"
       },
-      "namedRegex": "^/app/clips/(?<nxtPid>[^/]+?)(?:/)?$"
+      "namedRegex": "^/clips/(?<nxtPid>[^/]+?)(?:/)?$"
     }
   ],
   "staticRoutes": [
@@ -136,6 +160,18 @@
       "regex": "^/_not\\-found(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/analysis",
+      "regex": "^/analysis(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/analysis(?:/)?$"
     },
     {
       "page": "/api/cron/cleanup",
@@ -168,22 +204,16 @@
       "namedRegex": "^/api/worker/claim(?:/)?$"
     },
     {
-      "page": "/app",
-      "regex": "^/app(?:/)?$",
+      "page": "/billing",
+      "regex": "^/billing(?:/)?$",
       "routeKeys": {},
-      "namedRegex": "^/app(?:/)?$"
+      "namedRegex": "^/billing(?:/)?$"
     },
     {
-      "page": "/app/progress",
-      "regex": "^/app/progress(?:/)?$",
+      "page": "/contact",
+      "regex": "^/contact(?:/)?$",
       "routeKeys": {},
-      "namedRegex": "^/app/progress(?:/)?$"
-    },
-    {
-      "page": "/app/settings",
-      "regex": "^/app/settings(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/app/settings(?:/)?$"
+      "namedRegex": "^/contact(?:/)?$"
     },
     {
       "page": "/dev/outbox",
@@ -198,16 +228,46 @@
       "namedRegex": "^/icon\\.svg(?:/)?$"
     },
     {
+      "page": "/my-aim",
+      "regex": "^/my\\-aim(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/my\\-aim(?:/)?$"
+    },
+    {
+      "page": "/pricing",
+      "regex": "^/pricing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/pricing(?:/)?$"
+    },
+    {
       "page": "/privacy",
       "regex": "^/privacy(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/privacy(?:/)?$"
     },
     {
+      "page": "/settings",
+      "regex": "^/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings(?:/)?$"
+    },
+    {
       "page": "/sign-in",
       "regex": "^/sign\\-in(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/sign\\-in(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
+    },
+    {
+      "page": "/upload",
+      "regex": "^/upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/upload(?:/)?$"
     }
   ],
   "dataRoutes": [],

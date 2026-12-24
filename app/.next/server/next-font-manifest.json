@@ -4,19 +4,23 @@
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
-    "[project]/src/app/app/clips/[id]/page": [
+    "[project]/src/app/admin/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
-    "[project]/src/app/app/page": [
+    "[project]/src/app/analysis/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
-    "[project]/src/app/app/progress/page": [
+    "[project]/src/app/billing/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
-    "[project]/src/app/app/settings/page": [
+    "[project]/src/app/clips/[id]/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
+    "[project]/src/app/contact/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
@@ -24,7 +28,15 @@
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
+    "[project]/src/app/my-aim/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
     "[project]/src/app/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
+    "[project]/src/app/pricing/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
@@ -32,7 +44,19 @@
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ],
+    "[project]/src/app/settings/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
     "[project]/src/app/sign-in/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
+    "[project]/src/app/terms/page": [
+      "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+      "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
+    ],
+    "[project]/src/app/upload/page": [
       "static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
       "static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2"
     ]

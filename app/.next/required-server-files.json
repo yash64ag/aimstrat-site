@@ -351,7 +351,29 @@
       "root": "/home/user/aimstrat-web-app"
     },
     "repoRoot": "/home/user/aimstrat-web-app",
-    "distDirRoot": ".next"
+    "distDirRoot": ".next",
+    "_originalRedirects": [
+      {
+        "source": "/app",
+        "destination": "/my-aim",
+        "permanent": true
+      },
+      {
+        "source": "/app/progress",
+        "destination": "/my-aim",
+        "permanent": true
+      },
+      {
+        "source": "/app/settings",
+        "destination": "/settings",
+        "permanent": true
+      },
+      {
+        "source": "/app/clips/:id",
+        "destination": "/clips/:id",
+        "permanent": true
+      }
+    ]
   },
   "appDir": "/home/user/aimstrat-web-app",
   "relativeAppDir": "",
