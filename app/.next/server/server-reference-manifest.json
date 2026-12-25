@@ -1,16 +1,6 @@
 {
   "node": {
-    "405bbee03ebd5c5682b7a4cfb491134f275c79e7f2": {
-      "workers": {
-        "app/settings/page": {
-          "moduleId": 92787,
-          "async": true
-        }
-      },
-      "filename": "src/app/settings/actions.ts",
-      "exportedName": "savePreferences"
-    },
-    "40c89f9415e210a0fedc302edc16c2b05b702a37ab": {
+    "40095f7ae070ddf744c65d94496ae81220a7d208f0": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -19,8 +9,18 @@
       },
       "filename": "src/app/settings/actions.ts",
       "exportedName": "removeAccount"
+    },
+    "40f545ff9241d3fa345bfb1d46afc13a29a93ff9d1": {
+      "workers": {
+        "app/settings/page": {
+          "moduleId": 92787,
+          "async": true
+        }
+      },
+      "filename": "src/app/settings/actions.ts",
+      "exportedName": "savePreferences"
     }
   },
   "edge": {},
-  "encryptionKey": "Jyn39c0Yb+SmhnPBBIAgE/pl45pQefOYDyR8fiBoJ7A="
+  "encryptionKey": "5WrTE6hW02BRFNd785/Y2kURmCuAAuTnlk7XPCL0aYo="
 }
