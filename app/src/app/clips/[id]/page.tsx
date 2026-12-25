@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ClipStatus } from "@/components/app/ClipStatus";
+import { DeleteClipButton } from "@/components/app/DeleteClipButton";
+import { ResultsView } from "@/components/results/ResultsView";
+import { WorkOn } from "@/components/results/WorkOn";
+import { Page, Soon } from "@/components/site";
+import { ClipError, clipStatus, clipWithReport } from "@/lib/clips";
+import { requireUser } from "@/lib/session";
+
+export const metadata = { title: "Clip", robots: { index: false } };
+
+export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
+  const user = await requireUser();
+  const { id } = await params;
+  let data;
+  try {
+    data = await clipWithReport(user, id);
+  } catch (e) {
+    if (e instanceof ClipError && e.status === 404) notFound();
+    throw e;
+  }
+  const { clip, report, reportError, videoUrl } = data;
+  const meta = [
+    clip.durationS ? `${clip.durationS.toFixed(1)} s` : null,
+    clip.width && clip.height ? `${clip.width}×${clip.height}` : null,
+    clip.fps ? `${Math.round(clip.fps)} fps` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <Page>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <Link href="/my-aim" className="text-sm text-text-3 hover:text-text">
+            ← My aim
+          </Link>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">{clip.originalName}</h1>
+          {meta && <p className="text-sm text-text-3 tabular">{meta}</p>}
+        </div>
+        <button type="button" disabled className="rounded-md border border-line px-3 py-1.5 text-sm opacity-70" title="Sharing comes soon">
+          Share <Soon />
+        </button>
+        <DeleteClipButton clipId={clip.id} name={clip.originalName} />
+      </div>
+
+      {(clip.status === "queued" || clip.status === "analysing") && (
+        <ClipStatus clipId={clip.id} initial={await clipStatus(user, clip.id)} />
+      )}
+
+      {clip.status === "uploading" && (
+        <Notice title="The upload didn't finish">
+          Go back to <Link href="/upload" className="underline">Upload a clip</Link> and choose the same file again: it continues where
+          it stopped. Unfinished uploads are removed after a day.
+        </Notice>
+      )}
+      {clip.status === "rejected" && <Notice title="This clip can't be analysed">{clip.rejectReason} The video was deleted.</Notice>}
+      {clip.status === "failed" && (
+        <Notice title="The analysis failed">
+          {clip.error ?? "Something went wrong while reading this clip."} You can delete it and try uploading again.
+        </Notice>
+      )}
+
+      {clip.status === "done" && reportError && (
+        <Notice title="This result can't be shown">
+          The engine&apos;s output for this clip is in a shape this page doesn&apos;t read yet. It is kept and will show once
+          the page is updated.
+        </Notice>
+      )}
+
+      {clip.status === "done" && report && (
+        <>
+          {report.stub && (
+            <p className="rounded-lg border border-warn/40 bg-surface px-3 py-2 text-sm text-text-2">
+              <b className="text-warn">Test result.</b> The analysis engine isn&apos;t connected yet: this is the
+              engine&apos;s sample fight, not a reading of your video. The timeline and graph show how your results will
+              look.
+            </p>
+          )}
+          {clip.videoDeletedAt && (
+            <p className="text-sm text-text-3">The video was removed after the retention period; the analysis is kept.</p>
+          )}
+          <ResultsView report={report} videoUrl={videoUrl} duration={clip.durationS} />
+          <section className="max-w-3xl">
+            <h2 className="mb-3 text-lg font-semibold">What to work on, in this clip</h2>
+            <WorkOn issues={report.issues} hasRanking={report.hasRanking} />
+          </section>
+        </>
+      )}
+    </div>
+    </Page>
+  );
+}
+
+function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-5">
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1 text-sm text-text-2">{children}</p>
+    </div>
+  );
+}

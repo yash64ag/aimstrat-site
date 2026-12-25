@@ -6,6 +6,7 @@
   "/api/auth/[...all]/route": "app/api/auth/[...all]/route.js",
   "/api/clips/[id]/route": "app/api/clips/[id]/route.js",
   "/api/cron/cleanup/route": "app/api/cron/cleanup/route.js",
+  "/api/health/route": "app/api/health/route.js",
   "/api/storage/object/route": "app/api/storage/object/route.js",
   "/api/storage/part/route": "app/api/storage/part/route.js",
   "/api/uploads/[id]/complete/route": "app/api/uploads/[id]/complete/route.js",

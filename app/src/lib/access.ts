@@ -1,0 +1,26 @@
+import "server-only";
+import { config } from "@/lib/config";
+
+/*
+ * Who may get in. While ACCESS_MODE is "closed" (the default, the owner's decision of
+ * 2026-11-27: nobody gets in until the engine is good enough for an open beta), only the
+ * addresses in ALLOWED_EMAILS and ADMIN_EMAILS can sign in, and nobody else can create an
+ * account. "open" lets anyone sign up, with a monthly clip limit.
+ */
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  return !!email && config.ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+export function mayEnter(email: string | null | undefined): boolean {
+  if (!email) return false;
+  if (config.ACCESS_MODE === "open") return true;
+  const e = email.trim().toLowerCase();
+  return config.ALLOWED_EMAILS.includes(e) || config.ADMIN_EMAILS.includes(e);
+}
+
+/** Clips a user may upload this calendar month (Infinity for admins and while closed). */
+export function monthlyClipLimit(email: string): number {
+  if (isAdminEmail(email) || config.ACCESS_MODE === "closed") return Infinity;
+  return config.MONTHLY_CLIP_LIMIT;
+}

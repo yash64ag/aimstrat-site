@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Brand colours are placeholders until the owner picks a brand: change them here
+ * only. Light values first; dark values under both the OS setting and data-theme="dark".
+ */
+:root {
+  /* One look everywhere: pure black, one green accent (the owner's brief, 2026-12-09). */
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #141414;
+  --line: #222222;
+  --text: #ffffff;
+  --text-2: #b4b4b4;
+  --text-3: #8a8a8a;
+  --accent: #3dff9e;
+  --accent-ink: #000000;
+  --accent-soft: #0c2418;
+  --warn: #e0a640;
+  --danger: #ff6b81;
+  /* Move kinds (validated categorical set, same hues as the owner's phase page). */
+  --move-flick: #f24f6c;
+  --move-adjust: #cf8800;
+  --move-track: #16a07e;
+  --move-moving: #7b8491;
+  --on-head: #3dff9e;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-flick: var(--move-flick);
+  --color-adjust: var(--move-adjust);
+  --color-track: var(--move-track);
+  --color-moving: var(--move-moving);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the scan line in the home page hero while the demo clip is "analysed" */
+@keyframes hero-scan {
+  from { top: -6rem; }
+  to { top: 100%; }
+}

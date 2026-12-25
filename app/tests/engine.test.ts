@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import sampleFight from "../fixtures/sample_fight.json";
+import { parseClipResult, parseLanding } from "@/lib/engine/parse";
+import { SAMPLE_RESULT } from "@/lib/engine/sample";
+import { combineIssues } from "@/lib/engine/summary";
+import { landingPhrase } from "@/lib/engine/words";
+
+describe("engine output", () => {
+  it("reads the sample fight on its own", () => {
+    const r = parseClipResult(sampleFight);
+    expect(r.fights).toHaveLength(1);
+    const f = r.fights[0];
+    expect(f.id).toBe("A_007_t4");
+    expect(f.outcome).toBe("killed");
+    expect(f.killAt).toBeCloseTo(5.3);
+    expect(f.moves.map((m) => m.kind)).toEqual(["flick", "adjust"]);
+    expect(f.moves[0].x).toEqual({ dir: "left", degree: 1, offHeads: 1.12 });
+    expect(f.moves[0].y).toEqual({ dir: "low", degree: 2, offHeads: 2.04 });
+    expect(f.graph).toHaveLength(40);
+    expect(f.graph[0]).toEqual({ t: 4.617, gap: 32.83, speed: 0 });
+    expect(f.phases?.movesToHead).toBe(2);
+    expect(f.phases?.holding?.onShare).toBe(1);
+    expect(f.sentences.length).toBeGreaterThan(3);
+    expect(r.hasRanking).toBe(false);
+  });
+
+  it("reads the stub envelope with its ranking", () => {
+    const r = parseClipResult(SAMPLE_RESULT);
+    expect(r.stub).toBe(true);
+    expect(r.issues.map((i) => i.code)).toEqual(["C3y", "C3x"]);
+    expect(r.issues[0].name).toBe("Flicks short of the head, up or down");
+  });
+
+  it("never judges a Moving move", () => {
+    const r = parseClipResult({
+      fights: [{ ...sampleFight, moves: [{ kind: "moving", start_s: 1, end_s: 2, landing_x: "left:3", landing_y: "low:3" }] }],
+    });
+    expect(r.fights[0].moves[0]).toMatchObject({ kind: "moving", x: null, y: null });
+  });
+
+  it("keeps unknown fields and rejects output without fights", () => {
+    expect(() => parseClipResult({ engine_version: "x" })).toThrow();
+    const r = parseClipResult({ fights: [{ ...sampleFight, new_field: 1 }], issues: [] });
+    expect(r.fights).toHaveLength(1);
+    expect(r.hasRanking).toBe(true);
+  });
+
+  it("words landings the way the engine does", () => {
+    expect(landingPhrase(parseLanding("left:1", 1.12))).toBe("1.1 head widths too far left (slightly)");
+    expect(landingPhrase(parseLanding("low:2", 2.04))).toBe("2.0 head widths too low (clearly)");
+    expect(landingPhrase(parseLanding("on", 0.06))).toBe("on the head");
+  });
+
+  it("combines rankings across clips", () => {
+    const a = parseClipResult(SAMPLE_RESULT);
+    const b = parseClipResult({
+      ...(SAMPLE_RESULT as Record<string, unknown>),
+      issues: [{ code: "C3y", applies: 3, with_issue: 1, mean_degree: 1 }],
+    });
+    const combined = combineIssues([a, b]);
+    const c3y = combined.find((i) => i.code === "C3y")!;
+    expect(c3y.applies).toBe(4);
+    expect(c3y.withIssue).toBe(2);
+    expect(c3y.meanDegree).toBeCloseTo(1.5);
+    expect(c3y.score).toBeCloseTo(0.5 * 1.5);
+  });
+});

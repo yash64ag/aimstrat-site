@@ -180,6 +180,12 @@
       "namedRegex": "^/api/cron/cleanup(?:/)?$"
     },
     {
+      "page": "/api/health",
+      "regex": "^/api/health(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/health(?:/)?$"
+    },
+    {
       "page": "/api/storage/object",
       "regex": "^/api/storage/object(?:/)?$",
       "routeKeys": {},

@@ -1,0 +1,37 @@
+[Unit]
+Description=AimStrat web app (site, sign-in, uploads, results) on 127.0.0.1:3200
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=aimstrat
+Group=aimstrat
+WorkingDirectory=/srv/aimstrat/site/app
+ExecStart=/usr/bin/env node server.js
+Environment=NODE_ENV=production
+Environment=PORT=3200
+Environment=HOSTNAME=127.0.0.1
+Environment=APP_URL=https://aimstrat.app
+# Database and clips on this server's disk (no paid services): /srv/aimstrat/data.
+Environment=LOCAL_DATA_DIR=/srv/aimstrat/data
+Environment=EMBEDDED_DATABASE=true
+Environment=STORAGE_DRIVER=disk
+Environment=ACCESS_MODE=closed
+Environment=NEXT_TELEMETRY_DISABLED=1
+# Secrets and the owner's address: root-only file written by setup.sh (never in Git).
+EnvironmentFile=/etc/aimstrat/app.env
+# The other sites on this server get the CPU first.
+Nice=10
+CPUWeight=20
+IOWeight=20
+MemoryMax=1536M
+ProtectSystem=strict
+ReadWritePaths=/srv/aimstrat/data
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

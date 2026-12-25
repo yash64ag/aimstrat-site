@@ -1,0 +1,5 @@
+module.exports=[23322,s=>{"use strict";async function e(){let{isProduction:e,productionProblems:r}=await s.A(44565);if(e){let s=r();if(s.length&&"1"!==process.env.ALLOW_DEV_SETTINGS_IN_PRODUCTION)throw Error(`AimStrat won't start with development settings:
+- ${s.join("\n- ")}
+See docs/DEPLOY.md.`);return}let{getDb:t}=await s.A(5968);await t()}async function r(e,r){let{recordError:t}=await s.A(91243);t(`${r.method} ${r.path.split("?")[0]}`,e)}s.s(["onRequestError",0,r,"register",0,e])},44565,s=>{s.v(e=>Promise.all(["server/chunks/src_lib_config_ts_046tg8wb6vwch._.js"].map(e=>s.l(e))).then(()=>e(24820)))},5968,s=>{s.v(e=>Promise.all(["server/chunks/[root-of-the-server]__07osr9iyzbxjg._.js","server/chunks/src_lib_config_ts_046tg8wb6vwch._.js","server/chunks/_0j59fgicgrcmp._.js"].map(e=>s.l(e))).then(()=>e(65438)))},91243,s=>{s.v(e=>Promise.all(["server/chunks/[externals]__01h8p0b44lt41._.js","server/chunks/src_lib_monitor_ts_1pbme8lx5dghl._.js","server/chunks/src_lib_config_ts_046tg8wb6vwch._.js","server/chunks/_0j59fgicgrcmp._.js"].map(e=>s.l(e))).then(()=>e(28715)))}];
+
+//# sourceMappingURL=src_1sawp3hin7cfg._.js.map

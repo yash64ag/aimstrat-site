@@ -10,6 +10,8 @@ web app on `127.0.0.1:3200`. The ready-made app comes from the public deploy rep
 - `aimstrat-web.service`: the app (user `aimstrat`, low CPU priority so the other sites go first).
 - `aimstrat.caddy`: `aimstrat.app` (and `www`, redirected) to the app.
 - `aimstrat-cleanup.*`: daily clean-up of videos past their retention period.
+- `.github/workflows/uptime.yml` (in the deploy repository): every 10 minutes GitHub checks the site and
+  `/api/health`; a problem opens an issue there that emails the owner, closed when the site is well.
 
 On the server:
 
@@ -22,3 +24,4 @@ Useful commands:
     journalctl -u aimstrat-web -n 50       the app's log
     sudo systemctl restart aimstrat-web     after editing /etc/aimstrat/app.env
     sudo aimstrat-update --force            publish now instead of waiting 2 minutes
+    curl -s localhost:3200/api/health       the checks the uptime alert reads (numbers on /admin)

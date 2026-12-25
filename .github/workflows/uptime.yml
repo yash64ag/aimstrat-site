@@ -1,0 +1,88 @@
+name: Uptime check
+# Every 10 minutes GitHub checks aimstrat.app from outside the server: the home page, /api/health
+# (database, free disk, the daily clean-up) and that the server runs the latest published version.
+# When something is wrong it opens ONE issue here that mentions the owner (GitHub emails them), updates
+# it while the problem lasts (a comment only when the problem changes) and closes it when all is well.
+# Source: deploy/site/.github/workflows/uptime.yml in yash64ag/aimstrat-web-app (copied by deploy/publish.sh).
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE: https://aimstrat.app
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Check the site (three tries, 40 s apart, before calling it a problem)
+        run: |
+          set +e
+          expected=$(cut -c1-12 SOURCE_COMMIT)
+          published=$(git log -1 --format=%ct)
+          check() {
+            : > problems.txt
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$SITE/")
+            if [ "$code" != 200 ]; then echo "The home page answered ${code/#000/nothing} instead of 200." >> problems.txt; fi
+            resp=$(curl -s --max-time 25 -w '\n%{http_code}' "$SITE/api/health")
+            hcode=${resp##*$'\n'}
+            body=${resp%$'\n'*}
+            if ! jq -e .checks >/dev/null 2>&1 <<<"$body"; then
+              echo "The health check didn't answer (HTTP ${hcode/#000/nothing})." >> problems.txt
+              return
+            fi
+            if [ "$(jq -r .checks.database <<<"$body")" != ok ]; then echo "The database isn't answering." >> problems.txt; fi
+            if [ "$(jq -r .checks.disk <<<"$body")" = low ]; then echo "Free disk space on the server is low (see /admin)." >> problems.txt; fi
+            if [ "$(jq -r .checks.cleanup <<<"$body")" = late ]; then echo "The daily clean-up (it deletes videos after 30 days) hasn't run for over two days." >> problems.txt; fi
+            live=$(jq -r '.commit // ""' <<<"$body")
+            age=$(( $(date +%s) - published ))
+            if [ -n "$live" ] && [ "$live" != "$expected" ] && [ "$age" -gt 1200 ]; then
+              echo "The server still runs an older version $(( age / 60 )) minutes after the last publish: its update timer may be stuck." >> problems.txt
+            fi
+          }
+          for attempt in 1 2 3; do
+            check
+            if [ ! -s problems.txt ]; then break; fi
+            if [ "$attempt" -lt 3 ]; then sleep 40; fi
+          done
+          if [ -s problems.txt ]; then echo "Problems:"; cat problems.txt; else echo "All good."; fi
+
+      - name: Open, update or close the alert issue
+        run: |
+          set -euo pipefail
+          now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=50" \
+            --jq '[.[] | select(.title == "aimstrat.app needs attention")][0].number // empty')
+          if [ -s problems.txt ]; then
+            list=$(sed 's/^/- /' problems.txt)
+            if [ -z "$issue" ]; then
+              body=$(printf '@%s the uptime check found a problem at %s:\n\n%s\n\nIt checks again every 10 minutes, updates this issue while the problem lasts and closes it when the site is well again. Numbers: https://aimstrat.app/admin' "$OWNER" "$now" "$list")
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="aimstrat.app needs attention" -f body="$body" --jq .html_url
+            else
+              old=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .body | grep '^- ' || true)
+              since=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .created_at)
+              if [ "$old" != "$list" ]; then
+                gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$(printf 'The problem changed at %s:\n\n%s' "$now" "$list")" --jq .html_url
+              fi
+              body=$(printf '@%s the uptime check has found a problem since %s. Still there at %s:\n\n%s\n\nIt checks again every 10 minutes and closes this issue when the site is well again. Numbers: https://aimstrat.app/admin' "$OWNER" "$since" "$now" "$list")
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f body="$body" --jq .html_url
+            fi
+          elif [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Back to normal at $now. Closing." --jq .html_url
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed --jq .html_url
+          fi
