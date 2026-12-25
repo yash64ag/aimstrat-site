@@ -16,18 +16,19 @@ product. Each item says what it costs and how much of the owner's time it needs.
   clip (removes the video), the training opt-in, daily clean-up of videos after 30 days.
 - The waiting screen with the analysis steps, ready for the real worker's progress.
 - Monitoring (free): GitHub checks the site from outside every 10 minutes (home page, database, free
-  disk, the daily clean-up, that the server runs the latest version) and opens an alert issue on
-  `yash64ag/aimstrat-site` that emails the owner, closed again when all is well. Server errors are
-  kept on the server and listed on `/admin` with the checks.
+  disk, the daily clean-up, that the server runs the latest version). A problem sends an email to the
+  address in the deploy repo's `ALERT_EMAIL_TO` secret (once the sending key is added, see item 2) and
+  opens an issue on `yash64ag/aimstrat-site` as a record, closed again when all is well. Server errors
+  are kept on the server and listed on `/admin` with the checks.
 
 ## At a glance
 
 | # | Feature | What's needed | Work / time / difficulty | Decisions from the owner |
 |---|---|---|---|---|
 | 1 | Discord sign-in | Discord app with the redirect address; its ID and secret in the server's `app.env`; restart | Owner ~10 min, easy. Claude: none (built) | None |
-| 2 | Email sign-in and "clip ready" emails | Resend account, aimstrat.app added as a domain, its DNS records in Cloudflare, key in `app.env` | Owner ~20 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
+| 2 | Email sign-in, "clip ready" emails and alert emails | Resend account, aimstrat.app added as a domain, its DNS records in Cloudflare, key in `app.env` and in the deploy repo's `ALERT_SMTP_PASSWORD` secret | Owner ~20 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
 | 3 | Backups | Nightly database copy off the server (e.g. Cloudflare R2, free to 10 GB), one test restore | Claude ~2 h, easy. Owner ~10 min (make the R2 bucket) | Whether clip videos are backed up too, or only accounts and results |
-| 4 | ~~Monitoring~~ **Done** | Uptime, database, disk and clean-up checks every 10 min; alert issue that emails the owner; errors on `/admin` | Done. Owner: check GitHub emails you about mentions (on by default) | None |
+| 4 | ~~Monitoring~~ **Done** | Uptime, database, disk and clean-up checks every 10 min; alert emails; errors on `/admin` | Done. Owner ~2 min after item 2: two GitHub secrets (alert address, Resend key) | None |
 | 5 | Engine result format | The engine writes one complete result per clip: fights, moves with landings, graph, text, full issue ranking | Claude ~1 day, medium (engine repo). Owner: review | None |
 | 6 | Engine worker | Claims a clip, downloads it, runs the engine, reports the 5 steps, sends the result or the reason it failed | Claude ~1 day, medium. Owner ~1 h: run it once on your PC | None |
 | 7 | Modal GPU | Modal account; container with the engine and models; wakes only when a clip is queued; secrets | Owner ~15 min (account, card). Claude ~1–2 days, medium–hard (first GPU setup, model packaging) | Spending cap per month. Which GPU (cheaper and slower, or faster and pricier), once cost per clip is measured |
@@ -57,6 +58,8 @@ Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 �
    aimstrat.app as a domain there and put the DNS records it gives into Cloudflare (this also makes the
    emails less likely to land in spam). Then set `EMAIL_DRIVER=resend`, `RESEND_API_KEY` and
    `EMAIL_FROM="AimStrat <noreply@aimstrat.app>"`. The same emails tell players when a clip is ready.
+   The same key also sends the uptime alerts: on github.com/yash64ag/aimstrat-site, Settings > Secrets
+   and variables > Actions, add `ALERT_SMTP_PASSWORD` (the key) and `ALERT_EMAIL_TO` (where alerts go).
 3. Sign in once with each method and check the account appears in `/admin`.
 
 ### 2. Keeping accounts and clips safe (Claude; free)
@@ -66,10 +69,15 @@ Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 �
 2. ~~**Monitoring**~~ **Done.** `/api/health` answers for the database, free disk (alert below
    `ALERT_FREE_DISK_GB`, default `MIN_FREE_DISK_GB` + 25) and the daily clean-up (late after 50 h).
    The check runs on GitHub from the public deploy repo (`.github/workflows/uptime.yml`, source in
-   `deploy/site/`), every 10 minutes, three tries before an alert. Alerts are one issue on
-   `yash64ag/aimstrat-site` that mentions the owner (GitHub emails them), updated while the problem
-   lasts and closed when it's over. The issue is public, like the repo, so it only says which check
-   failed, never numbers or players' data. Server errors go to a log on the server (about 1 MB at
+   `deploy/site/`), every 10 minutes, three tries before an alert. Alert emails (when a problem starts,
+   changes and ends) go to the deploy repo's `ALERT_EMAIL_TO` secret, sent through Resend with the
+   `ALERT_SMTP_PASSWORD` secret (a Resend API key) from `alerts@aimstrat.app`; another mail service
+   works with the optional `ALERT_SMTP_URL`, `ALERT_SMTP_USER` and `ALERT_EMAIL_FROM` secrets. Until
+   both secrets are set, the alert issue mentions the owner instead, so GitHub emails them. "Run
+   workflow" with "test" ticked sends a test email. Each problem also gets one issue on
+   `yash64ag/aimstrat-site` as a record, updated while it lasts and closed when it's over. The issue is
+   public, like the repo, so it only says which check failed, never numbers or players' data; the alert
+   address is a secret, never in the files. Server errors go to a log on the server (about 1 MB at
    most) shown on `/admin`; the server's own log (journald) keeps its size limit.
 3. **Later, past a few hundred players:** move from the embedded database to a normal Postgres on the
    same server (free) so more than one app process can run.

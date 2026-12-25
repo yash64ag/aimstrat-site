@@ -11,7 +11,8 @@ web app on `127.0.0.1:3200`. The ready-made app comes from the public deploy rep
 - `aimstrat.caddy`: `aimstrat.app` (and `www`, redirected) to the app.
 - `aimstrat-cleanup.*`: daily clean-up of videos past their retention period.
 - `.github/workflows/uptime.yml` (in the deploy repository): every 10 minutes GitHub checks the site and
-  `/api/health`; a problem opens an issue there that emails the owner, closed when the site is well.
+  `/api/health`; a problem emails the address in the `ALERT_EMAIL_TO` secret (sent with the Resend key in
+  `ALERT_SMTP_PASSWORD`) and opens an issue there as a record, closed when the site is well.
 
 On the server:
 

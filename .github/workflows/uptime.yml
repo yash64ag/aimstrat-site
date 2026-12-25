@@ -1,13 +1,22 @@
 name: Uptime check
 # Every 10 minutes GitHub checks aimstrat.app from outside the server: the home page, /api/health
 # (database, free disk, the daily clean-up) and that the server runs the latest published version.
-# When something is wrong it opens ONE issue here that mentions the owner (GitHub emails them), updates
-# it while the problem lasts (a comment only when the problem changes) and closes it when all is well.
+# When something is wrong it opens ONE issue here, updates it while the problem lasts (a comment only
+# when the problem changes) and closes it when all is well.
+# Alert emails: when the secrets ALERT_EMAIL_TO and ALERT_SMTP_PASSWORD are set (Settings > Secrets and
+# variables > Actions), an email goes to ALERT_EMAIL_TO when a problem starts, when it changes and when
+# it's over. Until then the issue mentions the repository owner instead, so GitHub emails them.
+# Run it by hand with "test" ticked to send a test email and change nothing else.
 # Source: deploy/site/.github/workflows/uptime.yml in yash64ag/aimstrat-web-app (copied by deploy/publish.sh).
 on:
   schedule:
     - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test alert email (nothing else is checked or changed)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,12 +34,29 @@ jobs:
       SITE: https://aimstrat.app
       GH_TOKEN: ${{ github.token }}
       OWNER: ${{ github.repository_owner }}
+      EMAIL_READY: ${{ secrets.ALERT_EMAIL_TO != '' && secrets.ALERT_SMTP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
+      - name: Write a test alert
+        if: inputs.test
+        run: |
+          now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          state=$(curl -s --max-time 25 "$SITE/api/health" | jq -r 'if .ok then "all good" elif .checks then "needs attention (" + ([.checks | to_entries[] | select(.value != "ok" and .value != "waiting") | .key] | join(", ")) + ")" else "no answer" end' 2>/dev/null || echo "no answer")
+          echo "Test alert from aimstrat.app" > subject.txt
+          printf '%s\n' \
+            "This is a test of the AimStrat uptime alert, sent by hand at $now. Nothing is wrong because of it." \
+            "" \
+            "Real alerts come from the same place when the site, its database, its free disk space or the" \
+            "daily clean-up has a problem: one email when it starts, one if it changes, one when it's over." \
+            "" \
+            "The site right now: $state." \
+            "Numbers: $SITE/admin" > body.txt
+
       - name: Check the site (three tries, 40 s apart, before calling it a problem)
+        if: ${{ !inputs.test }}
         run: |
           set +e
           expected=$(cut -c1-12 SOURCE_COMMIT)
@@ -63,26 +89,71 @@ jobs:
           if [ -s problems.txt ]; then echo "Problems:"; cat problems.txt; else echo "All good."; fi
 
       - name: Open, update or close the alert issue
+        if: ${{ !inputs.test }}
         run: |
           set -euo pipefail
           now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          # With alert emails set up the issue is only a record; without them it mentions the owner.
+          who=""; if [ "$EMAIL_READY" != true ]; then who="@$OWNER "; fi
           issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=50" \
             --jq '[.[] | select(.title == "aimstrat.app needs attention")][0].number // empty')
           if [ -s problems.txt ]; then
             list=$(sed 's/^/- /' problems.txt)
             if [ -z "$issue" ]; then
-              body=$(printf '@%s the uptime check found a problem at %s:\n\n%s\n\nIt checks again every 10 minutes, updates this issue while the problem lasts and closes it when the site is well again. Numbers: https://aimstrat.app/admin' "$OWNER" "$now" "$list")
-              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="aimstrat.app needs attention" -f body="$body" --jq .html_url
+              body=$(printf '%sThe uptime check found a problem at %s:\n\n%s\n\nIt checks again every 10 minutes, updates this issue while the problem lasts and closes it when the site is well again. Numbers: %s/admin' "$who" "$now" "$list" "$SITE")
+              url=$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="aimstrat.app needs attention" -f body="$body" --jq .html_url)
+              echo "aimstrat.app needs attention" > subject.txt
+              printf 'The uptime check found a problem at %s:\n\n%s\n\nIt checks again every 10 minutes and emails again if the problem changes and when it is over.\n\nNumbers: %s/admin\nRecord: %s\n' "$now" "$list" "$SITE" "$url" > body.txt
             else
               old=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .body | grep '^- ' || true)
-              since=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .created_at)
+              since=$(date -u -d "$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .created_at)" '+%Y-%m-%d %H:%M UTC')
               if [ "$old" != "$list" ]; then
-                gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$(printf 'The problem changed at %s:\n\n%s' "$now" "$list")" --jq .html_url
+                url=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$(printf 'The problem changed at %s:\n\n%s' "$now" "$list")" --jq .html_url)
+                echo "aimstrat.app: the problem changed" > subject.txt
+                printf 'The problem found since %s changed at %s. Now:\n\n%s\n\nNumbers: %s/admin\nRecord: %s\n' "$since" "$now" "$list" "$SITE" "$url" > body.txt
               fi
-              body=$(printf '@%s the uptime check has found a problem since %s. Still there at %s:\n\n%s\n\nIt checks again every 10 minutes and closes this issue when the site is well again. Numbers: https://aimstrat.app/admin' "$OWNER" "$since" "$now" "$list")
+              body=$(printf '%sThe uptime check has found a problem since %s. Still there at %s:\n\n%s\n\nIt checks again every 10 minutes and closes this issue when the site is well again. Numbers: %s/admin' "$who" "$since" "$now" "$list" "$SITE")
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f body="$body" --jq .html_url
             fi
           elif [ -n "$issue" ]; then
+            since=$(date -u -d "$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .created_at)" '+%Y-%m-%d %H:%M UTC')
             gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="Back to normal at $now. Closing." --jq .html_url
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed --jq .html_url
+            url=$(gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason=completed --jq .html_url)
+            echo "aimstrat.app is back to normal" > subject.txt
+            printf 'All checks passed again at %s (the problem was found at %s).\n\nRecord: %s\n' "$now" "$since" "$url" > body.txt
           fi
+
+      - name: Email the alert
+        env:
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          ALERT_SMTP_PASSWORD: ${{ secrets.ALERT_SMTP_PASSWORD }}
+          # Optional; the defaults are for Resend (its SMTP user is "resend", the password is an API key).
+          ALERT_SMTP_URL: ${{ secrets.ALERT_SMTP_URL }}
+          ALERT_SMTP_USER: ${{ secrets.ALERT_SMTP_USER }}
+          ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+        run: |
+          set -euo pipefail
+          if [ ! -f subject.txt ]; then echo "Nothing to email."; exit 0; fi
+          if [ "$EMAIL_READY" != true ]; then
+            echo "::warning::Alert emails aren't set up: add the secrets ALERT_EMAIL_TO and ALERT_SMTP_PASSWORD."
+            if [ -f problems.txt ]; then exit 0; else exit 1; fi  # a test with nothing to send it with fails
+          fi
+          url=${ALERT_SMTP_URL:-smtps://smtp.resend.com:465}
+          user=${ALERT_SMTP_USER:-resend}
+          from=${ALERT_EMAIL_FROM:-AimStrat alerts <alerts@aimstrat.app>}
+          from_addr=$(sed -E 's/.*<([^>]+)>.*/\1/' <<<"$from")
+          rcpts=()
+          IFS=',' read -ra to_list <<<"$ALERT_EMAIL_TO"
+          for a in "${to_list[@]}"; do a=$(xargs <<<"$a"); [ -n "$a" ] && rcpts+=(--mail-rcpt "$a"); done
+          {
+            printf 'From: %s\r\n' "$from"
+            printf 'To: %s\r\n' "$ALERT_EMAIL_TO"
+            printf 'Subject: %s\r\n' "$(cat subject.txt)"
+            printf 'Date: %s\r\n' "$(date -R)"
+            printf 'Message-ID: <%s.%s@aimstrat.app>\r\n' "$(date +%s)" "$RANDOM$RANDOM"
+            printf 'MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'
+            sed 's/$/\r/' body.txt
+          } > mail.eml
+          curl -sS --fail --ssl-reqd --max-time 60 --url "$url" --user "$user:$ALERT_SMTP_PASSWORD" \
+            --mail-from "$from_addr" "${rcpts[@]}" --upload-file mail.eml
+          echo "Sent: $(cat subject.txt)"

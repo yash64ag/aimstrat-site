@@ -37,7 +37,7 @@
 | MP4/MOV only, MKV explained | the engine reads MP4; OBS users are told how to remux | accept MKV and convert in the worker |
 | Default limits: 1 GB, 5–90 s, 720p+, 25 fps+ (warning under 50 fps) | the brief's 10–60 s of fighting, with room to trim | all in environment variables |
 | Videos deleted after 30 days, analyses kept | the less video kept, the less to protect | any number of days (`CLIP_RETENTION_DAYS`) |
-| Monitoring: a GitHub check every 10 minutes on the public deploy repo, alerts as an issue that emails the owner; errors kept on the server, shown on `/admin` | free with no new account (GitHub Actions is free on public repositories); outside the server, so it notices when the server is down | UptimeRobot or Better Stack free plans (new account), Sentry for errors (new account, sends error details off the server) |
+| Monitoring: a GitHub check every 10 minutes on the public deploy repo, alert emails through Resend (address and key in the repo's secrets), an issue per problem as a record; errors kept on the server, shown on `/admin` | free with no new account (GitHub Actions is free on public repositories); outside the server, so it notices when the server is down | UptimeRobot or Better Stack free plans (new account), Sentry for errors (new account, sends error details off the server) |
 | Gap graph: speed in its own panel under the gap | one scale per chart reads more clearly than two lines on two scales | the owner's phase page puts both in one |
 
 ## Open questions for the owner

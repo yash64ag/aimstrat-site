@@ -81,7 +81,8 @@ async function Monitoring() {
           <span className={`text-sm font-semibold ${h.ok ? "text-accent" : "text-danger"}`}>{h.ok ? "All good" : "Needs attention"}</span>
         </div>
         <p className="mt-1 text-xs text-text-3">
-          Checked from outside every 10 minutes; a problem opens an alert issue on GitHub that emails you. Build {h.commit ?? "dev"}.
+          Checked from outside every 10 minutes by GitHub; a problem sends an alert email (set up in the deploy repo&apos;s secrets) and
+          opens an issue there as a record. Build {h.commit ?? "dev"}.
         </p>
         <ul className="mt-3 text-sm">
           <CheckRow name="Database" state={h.checks.database} note="Accounts, clips and results answer" />
