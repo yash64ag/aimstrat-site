@@ -1,6 +1,6 @@
 {
   "node": {
-    "409285b9f035493231eebf2f24b38c8349d3696556": {
+    "4025fa2447df91f6c41845d3d4bc7e6c4b6379f26f": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -10,7 +10,7 @@
       "exportedName": "removeAccount",
       "filename": "src/app/settings/actions.ts"
     },
-    "40a76130540c9502ee5a010aaf50b49091945a2539": {
+    "40be179b02d523f14ed3a9244b9b10c005c1417445": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
