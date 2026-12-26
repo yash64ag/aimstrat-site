@@ -31,11 +31,19 @@ describe("engine output", () => {
     expect(r.issues[0].name).toBe("Flicks short of the head, up or down");
   });
 
-  it("never judges a Moving move", () => {
+  it("never shows a Moving move or the engine's line about it", () => {
+    const moving = "Moving: not an aim stroke (moving your character, setting up, or turning elsewhere). Not judged.";
     const r = parseClipResult({
-      fights: [{ ...sampleFight, moves: [{ kind: "moving", start_s: 1, end_s: 2, landing_x: "left:3", landing_y: "low:3" }] }],
+      fights: [
+        {
+          ...sampleFight,
+          moves: [{ kind: "moving", start_s: 1, end_s: 2, landing_x: "left:3", landing_y: "low:3" }, ...sampleFight.moves],
+          text_for_the_player: [moving, ...sampleFight.text_for_the_player, moving],
+        },
+      ],
     });
-    expect(r.fights[0].moves[0]).toMatchObject({ kind: "moving", x: null, y: null });
+    expect(r.fights[0].moves.map((m) => m.kind)).toEqual(["flick", "adjust"]);
+    expect(r.fights[0].sentences).toEqual(sampleFight.text_for_the_player);
   });
 
   it("keeps unknown fields and rejects output without fights", () => {

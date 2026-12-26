@@ -210,7 +210,7 @@ export function ResultsView({
               <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-text-3">
                 <span className="font-medium text-text-2">Distance from the head, in head widths</span>
                 <span className="ml-auto flex flex-wrap gap-x-3">
-                  {(["flick", "adjust", "track", "moving"] as const).map((k) => (
+                  {(["flick", "adjust", "track"] as const).map((k) => (
                     <span key={k} className="inline-flex items-center gap-1">
                       <span className="h-2 w-3 rounded-sm" style={{ background: MOVE_INFO[k].colour }} aria-hidden />
                       {MOVE_INFO[k].label}

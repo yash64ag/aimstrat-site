@@ -69,6 +69,9 @@ function toPhases(p: RawFight["phases"]): Phases | null {
   };
 }
 
+/** The engine's sentence for a "Moving" stroke (aim.py describe()); engines from 2026-12-26 no longer send it. */
+const MOVING_LINE = /^Moving\b[^.]*: not an aim stroke/i;
+
 function toFight(f: RawFight, index: number): Fight {
   const g = f.graph;
   const graph = g
@@ -88,9 +91,14 @@ function toFight(f: RawFight, index: number): Fight {
     rawOutcome: f.outcome ?? null,
     killAt: n(f.kill_at_s),
     headWidthDeg: n(f.head_width_deg),
-    moves: [...f.moves].sort((a, b) => a.start_s - b.start_s).map(toMove),
+    // "Moving" (not aim: stepping, setting up, turning elsewhere) is never shown to players (owner,
+    // 2026-12-26). The engine still sends it; it is dropped here, with the engine's line about it.
+    moves: [...f.moves]
+      .sort((a, b) => a.start_s - b.start_s)
+      .map(toMove)
+      .filter((m) => m.kind !== "moving"),
     phases: toPhases(f.phases),
-    sentences: f.text_for_the_player,
+    sentences: f.text_for_the_player.filter((s) => !MOVING_LINE.test(s)),
     graph,
   };
 }

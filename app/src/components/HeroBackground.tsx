@@ -22,6 +22,8 @@ import { AnalysingScreen } from "./AnalysingScreen";
  */
 
 type Fight = (typeof hero.fights)[number];
+// "Moving" (not aim) is never shown to players (owner, 2026-12-26), here as on the results page.
+const FIGHTS: Fight[] = hero.fights.map((f) => ({ ...f, moves: f.moves.filter((m) => m.kind !== "moving") }));
 type Box = number[]; // [fight, x1, y1, x2, y2, head x, head y, head radius]
 type Phase = "plain" | "analysing" | "labels" | "page";
 
@@ -29,8 +31,8 @@ const KIND: Record<string, [string, string]> = {
   flick: ["Flick", "#ff4d6d"],
   adjust: ["Micro adjustment", "#ffb000"],
   track: ["Tracking", "#22c9a0"],
-  moving: ["Moving", "#8a93a0"],
 };
+const OTHER: [string, string] = ["Move", "#8a93a0"];
 const LABEL_START = 0.35; // seconds into hero-labels.mp4
 const PAGE_START = 0.85;
 const END = 3.3; // after the second kill
@@ -192,7 +194,7 @@ export function HeroBackground({ labelsSrc, poster }: { labelsSrc: string | null
     const fs = Math.round(13 * px);
     g.font = `700 ${fs}px ui-sans-serif, system-ui, sans-serif`;
     for (const [n, x1, y1, x2, y2, hx, hy, hr] of boxesAt(t)) {
-      const fight = hero.fights.find((f) => f.n === n);
+      const fight = FIGHTS.find((f) => f.n === n);
       const readable = Boolean(fight);
       const colour = readable ? "#ffd400" : "#9aa3af";
       g.lineWidth = 2 * px;
@@ -206,7 +208,7 @@ export function HeroBackground({ labelsSrc, poster }: { labelsSrc: string | null
       g.fillText(label, x1 * sx + 4 * px, y1 * sy - 5 * px);
       const m = moveAt(fight, t);
       if (m) {
-        const [name, c] = KIND[m.kind] ?? KIND.moving;
+        const [name, c] = KIND[m.kind] ?? OTHER;
         const nw = g.measureText(name).width + 8 * px;
         g.fillStyle = c;
         g.fillRect(x1 * sx, y2 * sy + 4 * px, nw, fs + 5 * px);
@@ -294,7 +296,7 @@ export function HeroBackground({ labelsSrc, poster }: { labelsSrc: string | null
             ))}
           </div>
           <div className="space-y-2">
-            {hero.fights
+            {FIGHTS
               .filter((f) => f.kill != null)
               .map((f) => (
                 <FightGraph key={f.n} fight={f} t={zoomedOut ? t : -1} width={L.panel!.w} height={(L.panel!.h - 70) / 2} on={hero.on} />
@@ -371,7 +373,7 @@ function FightGraph({ fight, t, width, height, on }: { fight: Fight; t: number; 
           <line key={v} x1={0} x2={W} y1={Y(v)} y2={Y(v)} stroke="#2a313a" strokeWidth={1} />
         ))}
         {fight.moves.map((m, i) => {
-          const c = (KIND[m.kind] ?? KIND.moving)[1];
+          const c = (KIND[m.kind] ?? OTHER)[1];
           const x = X(m.t0);
           const w = Math.max(2, X(m.t1) - x);
           return (
@@ -389,7 +391,7 @@ function FightGraph({ fight, t, width, height, on }: { fight: Fight; t: number; 
             let k = 0;
             while (k + 1 < fight.ts.length && fight.ts[k + 1] <= m.t1) k++;
             return (
-              <circle key={i} cx={X(m.t1)} cy={Y(fight.gap[k])} r={4} fill={(KIND[m.kind] ?? KIND.moving)[1]} stroke="#e7ebf0" strokeWidth={1.5} />
+              <circle key={i} cx={X(m.t1)} cy={Y(fight.gap[k])} r={4} fill={(KIND[m.kind] ?? OTHER)[1]} stroke="#e7ebf0" strokeWidth={1.5} />
             );
           })}
         {fight.kill != null && upTo >= fight.kill && (

@@ -29,9 +29,9 @@ product. Each item says what it costs and how much of the owner's time it needs.
 | 2 | Email sign-in, "clip ready" emails and alert emails | ~~Resend account, aimstrat.app domain, DNS records in Cloudflare~~ (done 2026-12-25). Left: a key in `app.env`, and a key plus the alert address in the deploy repo's secrets | Owner ~5 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
 | 3 | Backups | Nightly database copy off the server (e.g. Cloudflare R2, free to 10 GB), one test restore | Claude ~2 h, easy. Owner ~10 min (make the R2 bucket) | Whether clip videos are backed up too, or only accounts and results |
 | 4 | ~~Monitoring~~ **Done** | Uptime, database, disk and clean-up checks every 10 min; alert emails; errors on `/admin` | Done. Owner ~2 min after item 2: two GitHub secrets (alert address, Resend key) | None |
-| 5 | Engine result format | The engine writes one complete result per clip: fights, moves with landings, graph, text, full issue ranking | Claude ~1 day, medium (engine repo). Owner: review | None |
-| 6 | Engine worker | Claims a clip, downloads it, runs the engine, reports the 5 steps, sends the result or the reason it failed | Claude ~1 day, medium. Owner ~1 h: run it once on your PC | None |
-| 7 | Modal GPU | Modal account; container with the engine and models; wakes only when a clip is queued; secrets | Owner ~15 min (account, card). Claude ~1–2 days, medium–hard (first GPU setup, model packaging) | Spending cap per month. Which GPU (cheaper and slower, or faster and pricier), once cost per clip is measured |
+| 5 | ~~Engine result format~~ **Done** (2026-12-26) | `aimerai result clip.mp4`: one complete result per clip in the site's format; tested end to end on CPU | Done. Owner: compare one clip with your PC's run (`try_clip`, item 7) | None |
+| 6 | ~~Engine worker~~ **Done** (2026-12-26) | `worker/aimstrat_worker.py` in the engine repo: claims, downloads, reports the 5 steps, sends the result or a plain-words failure, deletes the clip | Done. Optional: run it on your PC against the live site | None |
+| 7 | Modal GPU | ~~Container, wake-up, safety check, 10-GPU cap~~ (built 2026-12-26, `worker/modal_app.py`). Left: Modal account, secret, spend limit, `try_clip`, `modal deploy`, two lines in `app.env` (steps in the engine repo's `worker/README.md`) | Owner ~15–30 min. Claude: none unless the first deploy hits a problem | Which GPU, once `try_clip` measures the time per clip (L4 by default). Whether fp16 is close enough to fp32 to use (faster; not yet compared) |
 | 8 | Engine quality bar | Today: about 3 in 4 aim moves found; small far enemies missed at 720p; some fights cut early | Ongoing engine work, hard | When it's good enough to open the beta |
 | 9 | Plans and prices | Real prices instead of $XX; what Free, Pro and Elite each include | Claude ~1 h to update the pages once decided | **Prices, monthly and yearly. Clips a month per plan. Which features are paid. Free trial or not** |
 | 10 | Payments (Stripe) | Stripe account; checkout; webhook that turns plans on and off; billing portal; plan limits on upload; Billing page wired | Owner ~30 min (account, bank, business details). Claude ~2–3 days, medium | Refund policy. Tax: Stripe Tax, or a reseller that handles EU/UK tax for you (higher fee) |
@@ -95,6 +95,8 @@ Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 �
 3. **Test on the owner's PC first** against the live site, with a real clip end to end.
 
 ### 4. GPU analysis on Modal (owner: account; Claude: the rest)
+
+Built 2026-12-26 (engine repo, `worker/`); the owner's steps are in its `worker/README.md`.
 
 1. **Modal account (owner)**. It comes with a monthly free credit (check the current amount on
    modal.com/pricing); a card may be needed. **Cost flag:** past the credit, each analysis costs GPU

@@ -12,6 +12,13 @@
   ClimaClue: Cloudflare in front, the owner's own server with its shared Caddy, a public deploy
   repository (`aimstrat-site`) pulled every 2 minutes (`SERVER.md`). Nothing paid. Placeholder brand
   kept. Discord sign-in on.
+- **2026-12-26 · The report comes first; the clip tool is secondary.** What matters most to a player
+  is the overall report: which aim skills they have problems with, which they are good at, and what
+  to practise to improve the most. Going through a clip on the timeline is a secondary tool for
+  players who want it. Design and order pages with that weight.
+- **2026-12-26 · "Moving" is hidden from players.** Strokes the engine calls "moving" (not aim:
+  stepping, setting up, turning elsewhere) are not shown on the timeline, the gap graph, the moves
+  table or in the fight's sentences. The engine still sends them; `parse.ts` drops them.
 
 ## Carried over from the engine work (the product brief)
 
