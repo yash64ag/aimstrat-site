@@ -4,7 +4,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
-import { job } from "@/lib/db/schema";
+import { job, result } from "@/lib/db/schema";
 
 /*
  * Monitoring, on the server's own disk (no paid services):
@@ -189,4 +189,38 @@ export async function health(withDetails: boolean): Promise<Health> {
     };
   }
   return out;
+}
+
+export type WorkerSummary = {
+  /** The last job a worker finished (done or failed for good). */
+  last: { at: string; workerId: string | null; status: string; engineVersion: string | null; seconds: number | null } | null;
+  running: { workerId: string | null; stage: string | null; progress: number }[];
+};
+
+/** What the GPU worker did last, for /admin. */
+export async function workerSummary(): Promise<WorkerSummary> {
+  const db = await getDb();
+  const rowsOf = (r: unknown) => (Array.isArray(r) ? r : ((r as { rows?: unknown[] }).rows ?? [])) as Record<string, unknown>[];
+  const last = rowsOf(
+    await db.execute(sql`select j.finished_at, j.worker_id, j.status, r.engine_version,
+        extract(epoch from (j.finished_at - j.started_at))::float as seconds
+      from ${job} j left join ${result} r on r.clip_id = j.clip_id
+      where j.status in ('done', 'failed') and j.worker_id is not null
+      order by j.finished_at desc nulls last limit 1`),
+  )[0];
+  const running = rowsOf(
+    await db.execute(sql`select worker_id, stage, progress from ${job} where status = 'running' and lease_until > now() order by started_at`),
+  );
+  return {
+    last: last
+      ? {
+          at: new Date(last.finished_at as string).toISOString(),
+          workerId: (last.worker_id as string) ?? null,
+          status: String(last.status),
+          engineVersion: (last.engine_version as string) ?? null,
+          seconds: last.seconds == null ? null : Math.round(Number(last.seconds)),
+        }
+      : null,
+    running: running.map((r) => ({ workerId: (r.worker_id as string) ?? null, stage: (r.stage as string) ?? null, progress: Number(r.progress ?? 0) })),
+  };
 }

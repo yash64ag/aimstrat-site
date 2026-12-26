@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db";
 import { clip, job, result, user } from "@/lib/db/schema";
-import { claim, complete, enqueue, fail, heartbeat } from "@/lib/jobs";
+import { claim, complete, enqueue, fail, heartbeat, waitingCount } from "@/lib/jobs";
 import { SAMPLE_RESULT } from "@/lib/engine/sample";
 
 vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -83,5 +83,17 @@ describe("the analysis queue", () => {
     await db.update(job).set({ leaseUntil: sql`now() - interval '1 second'`, attempts: 3 }).where(eq(job.id, jobId));
     expect(await claim("C")).toBeNull();
     expect(await clipStatus(c)).toBe("failed");
+  });
+
+  it("counts what a worker could claim, the way claim() sees it", async () => {
+    const before = await waitingCount();
+    const a = await enqueue(await newClip());
+    await enqueue(await newClip());
+    expect(await waitingCount()).toBe(before + 2);
+    await claim("A"); // running on a live lease: not waiting
+    expect(await waitingCount()).toBe(before + 1);
+    const db = await getDb();
+    await db.update(job).set({ leaseUntil: sql`now() - interval '1 second'` }).where(eq(job.id, a)); // its worker went quiet
+    expect(await waitingCount()).toBe(before + 2);
   });
 });

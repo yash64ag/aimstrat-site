@@ -5,7 +5,7 @@ import { Page, PageHead, PreviewBanner, Soon } from "@/components/site";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { clip, job, user } from "@/lib/db/schema";
-import { type Check, health, recentErrors } from "@/lib/monitor";
+import { type Check, health, recentErrors, workerSummary } from "@/lib/monitor";
 import { currentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Owner", robots: { index: false, follow: false } };
@@ -73,6 +73,7 @@ async function Monitoring() {
   const h = await health(true);
   const d = h.details!;
   const errors = recentErrors(20);
+  const w = await workerSummary();
   return (
     <div className="mt-8 grid gap-4 lg:grid-cols-2">
       <div className="rounded-xl border border-line bg-surface p-5">
@@ -96,6 +97,16 @@ async function Monitoring() {
         <p className="mt-3 text-xs text-text-3">
           Queue: {d.jobsWaiting ?? "?"} waiting ({d.jobsWaitingOver30Min ?? "?"} for over 30 min) · {d.jobsFailedLast24h ?? "?"} failed in the last
           24 h. Not an alert until the GPU worker is connected.
+        </p>
+        <p className="mt-2 text-xs text-text-3">
+          GPU worker:{" "}
+          {w.running.length > 0
+            ? w.running.map((r) => `${r.workerId ?? "?"} ${r.stage ?? ""} ${Math.round(r.progress * 100)}%`).join(" · ")
+            : "nothing running"}
+          {w.last
+            ? ` · last clip ${when(w.last.at)} by ${w.last.workerId ?? "?"} (${w.last.status}${w.last.seconds != null ? `, ${w.last.seconds} s` : ""}${w.last.engineVersion ? `, engine ${w.last.engineVersion}` : ""})`
+            : " · no clip analysed yet"}
+          {config.WORKER_WAKE_URL ? "" : " · no wake address set (WORKER_WAKE_URL), so only a polling worker takes clips"}
         </p>
       </div>
       <div className="rounded-xl border border-line bg-surface p-5">

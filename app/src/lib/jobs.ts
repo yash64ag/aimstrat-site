@@ -28,26 +28,42 @@ export async function enqueue(clipId: string): Promise<string> {
   const id = crypto.randomUUID();
   await db.insert(job).values({ id, clipId, maxAttempts: config.JOB_MAX_ATTEMPTS });
   await db.update(clip).set({ status: "queued", error: null }).where(eq(clip.id, clipId));
-  void wakeWorker(id);
+  void wakeWorker({ job_id: id });
   return id;
 }
 
-/** Tells a serverless worker there is work (Modal, RunPod...). Best effort: workers also poll. */
-async function wakeWorker(jobId: string): Promise<void> {
+/**
+ * Tells a serverless worker there is work (Modal, RunPod...). Best effort: the worker also checks the
+ * queue every few minutes (GET /api/worker/queue). { warm: true } when an upload begins, so a GPU is
+ * starting while the clip uploads; { job_id } when the clip is queued.
+ */
+export async function wakeWorker(message: { job_id: string } | { warm: true }): Promise<void> {
   if (!config.WORKER_WAKE_URL) return;
   try {
-    await fetch(config.WORKER_WAKE_URL, {
+    const res = await fetch(config.WORKER_WAKE_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(config.WORKER_WAKE_TOKEN ? { Authorization: `Bearer ${config.WORKER_WAKE_TOKEN}` } : {}),
       },
-      body: JSON.stringify({ job_id: jobId }),
+      body: JSON.stringify(message),
       signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) recordError("jobs/wake worker", new Error(`the worker's wake address answered ${res.status}`));
   } catch (e) {
     recordError("jobs/wake worker", e);
   }
+}
+
+/** Jobs a worker could claim right now (the same test as claim()). For the worker's safety check. */
+export async function waitingCount(): Promise<number> {
+  const db = await getDb();
+  const r = await db.execute(
+    sql`SELECT count(*)::int AS n FROM ${job} j
+        WHERE (j.status = 'queued' AND j.run_after <= now())
+           OR (j.status = 'running' AND j.lease_until < now() AND j.attempts < j.max_attempts)`,
+  );
+  return rowsOf<{ n: number }>(r)[0]?.n ?? 0;
 }
 
 /** Jobs whose lease ran out after their last allowed try are failed for good. */

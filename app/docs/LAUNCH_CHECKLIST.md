@@ -26,7 +26,7 @@ product. Each item says what it costs and how much of the owner's time it needs.
 | # | Feature | What's needed | Work / time / difficulty | Decisions from the owner |
 |---|---|---|---|---|
 | 1 | Discord sign-in | Discord app with the redirect address; its ID and secret in the server's `app.env`; restart | Owner ~10 min, easy. Claude: none (built) | None |
-| 2 | Email sign-in, "clip ready" emails and alert emails | Resend account, aimstrat.app added as a domain, its DNS records in Cloudflare, key in `app.env` and in the deploy repo's `ALERT_SMTP_PASSWORD` secret | Owner ~20 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
+| 2 | Email sign-in, "clip ready" emails and alert emails | ~~Resend account, aimstrat.app domain, DNS records in Cloudflare~~ (done 2026-12-25). Left: a key in `app.env`, and a key plus the alert address in the deploy repo's secrets | Owner ~5 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
 | 3 | Backups | Nightly database copy off the server (e.g. Cloudflare R2, free to 10 GB), one test restore | Claude ~2 h, easy. Owner ~10 min (make the R2 bucket) | Whether clip videos are backed up too, or only accounts and results |
 | 4 | ~~Monitoring~~ **Done** | Uptime, database, disk and clean-up checks every 10 min; alert emails; errors on `/admin` | Done. Owner ~2 min after item 2: two GitHub secrets (alert address, Resend key) | None |
 | 5 | Engine result format | The engine writes one complete result per clip: fights, moves with landings, graph, text, full issue ranking | Claude ~1 day, medium (engine repo). Owner: review | None |

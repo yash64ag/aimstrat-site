@@ -210,6 +210,12 @@
       "namedRegex": "^/api/worker/claim(?:/)?$"
     },
     {
+      "page": "/api/worker/queue",
+      "regex": "^/api/worker/queue(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/worker/queue(?:/)?$"
+    },
+    {
       "page": "/billing",
       "regex": "^/billing(?:/)?$",
       "routeKeys": {},

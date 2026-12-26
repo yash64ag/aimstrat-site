@@ -36,7 +36,7 @@ jobs:
       OWNER: ${{ github.repository_owner }}
       EMAIL_READY: ${{ secrets.ALERT_EMAIL_TO != '' && secrets.ALERT_SMTP_PASSWORD != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
 

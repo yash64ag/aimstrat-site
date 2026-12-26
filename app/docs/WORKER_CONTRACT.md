@@ -103,6 +103,25 @@ lasts. `409`: the job is no longer yours.
 - `retryable: false` when another try would fail the same way. `error` is **shown to the
   player**, so write it in plain words, and say what they can do.
 
+### `GET /api/worker/queue`
+
+```json
+{ "waiting": 2 }
+```
+
+How many jobs a worker could claim right now (the same test as `claim`). The Modal worker's
+safety check reads it every few minutes and starts a GPU for each, in case a wake-up was missed.
+
+### The wake-up (`WORKER_WAKE_URL`, optional)
+
+The web app POSTs to `WORKER_WAKE_URL` with `Authorization: Bearer <WORKER_WAKE_TOKEN>`:
+
+- `{"warm": true}` when a player starts an upload: a GPU can start (and load the models) while
+  the clip uploads. Nothing to claim yet.
+- `{"job_id": "…"}` when a clip is queued: a worker should claim until the queue is empty.
+
+Best effort, 5 s timeout, never retried; a failure is written to the error log on `/admin`.
+
 ## The clip result
 
 The web app reads the result in one place (`src/lib/engine/raw.ts` and `parse.ts`). The fight
@@ -124,7 +143,11 @@ envelope around the fights is this:
 ```
 
 - `engine_version`: anything that identifies the engine build. Stored with each result, so
-  results can be traced to the engine that made them.
+  results can be traced to the engine that made them, and shown under the result. The engine
+  writes `<commit date>-<short commit>`, e.g. `2026.12.12-1d3239b`.
+- `stub`: `true` only for the stub worker's sample result (shown with a "Test result" label).
+- `fights_not_read`, `analysis` and fields inside moves not listed below (`start_gap_heads`,
+  `early`, `mine`, `tracking`): sent by the engine, not read yet.
 - `on_head_heads`: the engine's "on the head" distance in head widths (`AimRules.on_head_heads`).
   Draws the band on the gap graph. Optional (0.68 if left out).
 - `fights`: every fight, any order (the app sorts them by time). Times are seconds from the
@@ -155,24 +178,18 @@ results stay stored as they were.
 
 ## Packaging and hosting the engine
 
-Recommended first: **Modal** (serverless GPUs, billed per second, nothing runs while idle).
+Built (engine repository, `worker/`; its `README.md` has the owner's steps):
 
-- The engine repository gets a small entry point (e.g. `worker/modal_app.py`) that builds an
-  image from the engine's own code and model weights, and a function that loops: claim, download
-  the clip, run the engine with heartbeats, complete or fail, until `claim` answers `204`.
-- Modal builds the image from the private repository on the owner's machine (`modal deploy`), so
-  the code never goes anywhere public. Model weights are baked into the image or kept in a Modal
-  Volume.
-- To start a worker when a clip is queued, give the function a web endpoint and set
-  `WORKER_WAKE_URL` (and `WORKER_WAKE_TOKEN`) on the web app: the app POSTs `{"job_id": …}` there
-  after queueing. Polling still works without it (a scheduled function every minute, for example).
-- Keep the GPU light: `T4` or `L4`, one clip per container at a time.
+- `aimerai result clip.mp4 --out result.json`: one clip in, this result out (`src/aimerai/product.py`).
+- `worker/aimstrat_worker.py`: the loop above (claim, download, run with heartbeats, complete or
+  fail, delete the clip). Runs on any machine with a GPU, polling.
+- `worker/modal_app.py`: the same loop on **Modal** (L4 GPUs, billed per second, nothing runs
+  while idle): a wake-up endpoint (set its address as `WORKER_WAKE_URL`), a safety check every
+  5 minutes against `GET /api/worker/queue`, at most 10 GPUs at once. Deployed from the owner's
+  machine with `modal deploy`, so the private code never goes anywhere public; the commit being
+  deployed becomes the `engine_version`.
 - Licences: the rule carries over. Anything the worker adds must be Apache-2.0, MIT or similarly
   permissive; nothing AGPL.
-
-The same worker loop runs unchanged on a rented GPU machine or the owner's PC (a process that
-polls), which is also the cheapest way to test it: run it locally against a deployed or local web
-app with the right `--url` and token.
 
 ## Trying it locally
 

@@ -17,6 +17,7 @@
   "/api/worker/jobs/[id]/complete/route": "/api/worker/jobs/[id]/complete",
   "/api/worker/jobs/[id]/fail/route": "/api/worker/jobs/[id]/fail",
   "/api/worker/jobs/[id]/heartbeat/route": "/api/worker/jobs/[id]/heartbeat",
+  "/api/worker/queue/route": "/api/worker/queue",
   "/billing/page": "/billing",
   "/clips/[id]/page": "/clips/[id]",
   "/contact/page": "/contact",

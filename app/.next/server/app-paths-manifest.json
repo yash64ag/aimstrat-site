@@ -17,6 +17,7 @@
   "/api/worker/jobs/[id]/complete/route": "app/api/worker/jobs/[id]/complete/route.js",
   "/api/worker/jobs/[id]/fail/route": "app/api/worker/jobs/[id]/fail/route.js",
   "/api/worker/jobs/[id]/heartbeat/route": "app/api/worker/jobs/[id]/heartbeat/route.js",
+  "/api/worker/queue/route": "app/api/worker/queue/route.js",
   "/billing/page": "app/billing/page.js",
   "/clips/[id]/page": "app/clips/[id]/page.js",
   "/contact/page": "app/contact/page.js",
