@@ -1,5 +1,7 @@
 # What's left before AimStrat is ready
 
+The latest catch-up (what works, what to do next) is in `WHERE_WE_ARE.md`.
+
 Everything needed to go from today's site (live at aimstrat.app, closed, stub analysis) to a working
 product. Each item says what it costs and how much of the owner's time it needs. Items marked
 **owner** need the owner's accounts or decisions; the rest Claude can do.
@@ -26,12 +28,12 @@ product. Each item says what it costs and how much of the owner's time it needs.
 | # | Feature | What's needed | Work / time / difficulty | Decisions from the owner |
 |---|---|---|---|---|
 | 1 | Discord sign-in | Discord app with the redirect address; its ID and secret in the server's `app.env`; restart | Owner ~10 min, easy. Claude: none (built) | None |
-| 2 | Email sign-in, "clip ready" emails and alert emails | ~~Resend account, aimstrat.app domain, DNS records in Cloudflare~~ (done 2026-12-25). Left: a key in `app.env`, and a key plus the alert address in the deploy repo's secrets | Owner ~5 min, easy. Claude: none (built) | Sender name and address (e.g. noreply@aimstrat.app). Free up to 3,000 emails a month |
+| 2 | Email sign-in, "clip ready" emails and alert emails | ~~Resend account, domain, DNS, key in `app.env`~~ (done 2026-12-26: email sign-in works). Left: the alert address and a Resend key in the deploy repo's secrets (alert emails) | Owner ~2 min. Claude: none (built) | None |
 | 3 | Backups | Nightly database copy off the server (e.g. Cloudflare R2, free to 10 GB), one test restore | Claude ~2 h, easy. Owner ~10 min (make the R2 bucket) | Whether clip videos are backed up too, or only accounts and results |
 | 4 | ~~Monitoring~~ **Done** | Uptime, database, disk and clean-up checks every 10 min; alert emails; errors on `/admin` | Done. Owner ~2 min after item 2: two GitHub secrets (alert address, Resend key) | None |
 | 5 | ~~Engine result format~~ **Done** (2026-12-26) | `aimerai result clip.mp4`: one complete result per clip in the site's format; tested end to end on CPU | Done. Owner: compare one clip with your PC's run (`try_clip`, item 7) | None |
 | 6 | ~~Engine worker~~ **Done** (2026-12-26) | `worker/aimstrat_worker.py` in the engine repo: claims, downloads, reports the 5 steps, sends the result or a plain-words failure, deletes the clip | Done. Optional: run it on your PC against the live site | None |
-| 7 | Modal GPU | ~~Container, wake-up, safety check, 10-GPU cap~~ (built 2026-12-26, `worker/modal_app.py`). Left: Modal account, secret, spend limit, `try_clip`, `modal deploy`, two lines in `app.env` (steps in the engine repo's `worker/README.md`) | Owner ~15–30 min. Claude: none unless the first deploy hits a problem | Which GPU, once `try_clip` measures the time per clip (L4 by default). Whether fp16 is close enough to fp32 to use (faster; not yet compared) |
+| 7 | ~~Modal GPU~~ **Done** (2026-12-26) | Deployed; the site wakes it at upload. First live clip analysed end to end. `try_clip`: 3 fights, 20 s of analysis on an A10 (no L4 free; falls back L4 -> A10G -> T4), 33 s with the GPU's start | Done | Which GPU to prefer, after a few more timings. Whether fp16 is close enough to fp32 to use (faster; not yet compared) |
 | 8 | Engine quality bar | Today: about 3 in 4 aim moves found; small far enemies missed at 720p; some fights cut early | Ongoing engine work, hard | When it's good enough to open the beta |
 | 9 | Plans and prices | Real prices instead of $XX; what Free, Pro and Elite each include | Claude ~1 h to update the pages once decided | **Prices, monthly and yearly. Clips a month per plan. Which features are paid. Free trial or not** |
 | 10 | Payments (Stripe) | Stripe account; checkout; webhook that turns plans on and off; billing portal; plan limits on upload; Billing page wired | Owner ~30 min (account, bank, business details). Claude ~2–3 days, medium | Refund policy. Tax: Stripe Tax, or a reseller that handles EU/UK tax for you (higher fee) |
@@ -39,7 +41,7 @@ product. Each item says what it costs and how much of the owner's time it needs.
 | 12 | Practice plan | Drills chosen from what the clip shows (no generic tips) | Claude ~2–3 days, medium; needs the engine's advice layer | Free or paid feature |
 | 13 | Compare clips | Two clips side by side, per issue | Claude ~1 day, medium | Free or paid feature |
 | 14 | Share a result | A public link to one result, video optional | Claude ~1 day, medium | Whether shared links may show the video (it's personal data) |
-| 15 | Upload several clips | Pick many files, they queue one after another | Claude ~half a day, easy | Per-plan limit |
+| 15 | ~~Upload several clips~~ **Done** (2026-12-27) | A folder, several clips, or one after another, into one report: combined top problems first, then each clip (`/reports/[id]`); one email per report; up to 20 clips a report; at most 3 GPUs at once | Done | Per-plan limit, once plans exist |
 | 16 | Discord community | Server, invite link on the Contact page | Owner ~30 min. Claude ~5 min (add link) | Whether to have one |
 | 17 | Admin page extras | Revenue (from Stripe), add and remove beta testers from the page | Claude ~1 day, easy–medium | None |
 | 18 | Open the beta | `ACCESS_MODE=open`, upload and sign-in rate limits, Cloudflare bot rule, phone and 1 GB clip test | Claude ~1 day, easy–medium. Owner: the switch | **When to open.** How many players at first (a cap or a waitlist) |
@@ -133,7 +135,6 @@ Built 2026-12-26 (engine repo, `worker/`); the owner's steps are in its `worker/
 ### 8. Things on the site marked "Soon" or XX
 
 - Practice plan, Compare clips and Share a result (My aim and the clip page).
-- Upload several clips at once.
 - Billing: payment method, invoices (comes with Stripe).
 - Admin: revenue and access management.
 - Discord community server invite (owner: create the server, send the link).

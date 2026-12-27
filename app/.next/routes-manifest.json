@@ -86,6 +86,14 @@
       "namedRegex": "^/api/clips/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/reports/[id]",
+      "regex": "^/api/reports/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/reports/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/api/uploads/[id]",
       "regex": "^/api/uploads/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -140,6 +148,14 @@
         "nxtPid": "nxtPid"
       },
       "namedRegex": "^/clips/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/reports/[id]",
+      "regex": "^/reports/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/reports/(?<nxtPid>[^/]+?)(?:/)?$"
     }
   ],
   "staticRoutes": [
@@ -184,6 +200,12 @@
       "regex": "^/api/health(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/health(?:/)?$"
+    },
+    {
+      "page": "/api/reports",
+      "regex": "^/api/reports(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/reports(?:/)?$"
     },
     {
       "page": "/api/storage/object",

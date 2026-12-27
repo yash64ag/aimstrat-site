@@ -60,6 +60,17 @@ export function analysisDoneEmail(clipName: string, url: string, fights: number)
   };
 }
 
+export function reportReadyEmail(clips: number, analysed: number, url: string): Email & { to: "" } {
+  const n = (k: number) => (k === 1 ? "1 clip" : `${k} clips`);
+  const what = analysed === clips ? `Your ${n(clips)} ${clips === 1 ? "is" : "are"} analysed.` : `${analysed} of your ${n(clips)} were analysed; the others couldn't be (the report says why).`;
+  return {
+    to: "",
+    subject: clips === 1 ? "Your aim report is ready" : `Your aim report is ready: ${n(clips)}`,
+    text: `${what}\n\nSee your report: ${url}`,
+    html: `<p>${escapeHtml(what)}</p><p><a href="${url}">See your report</a></p>`,
+  };
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }

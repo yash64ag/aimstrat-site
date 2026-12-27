@@ -71,6 +71,11 @@ const schema = z.object({
   WORKER_WAKE_TOKEN: z.string().default(""),
   JOB_LEASE_SECONDS: z.coerce.number().int().positive().default(300),
   JOB_MAX_ATTEMPTS: z.coerce.number().int().positive().default(3),
+  // The most GPUs the site asks for at once (each wake-up can start one). Fewer is a little slower
+  // for a big batch but bills less GPU time for starting and idling. Cost flag: each GPU is billed.
+  WORKER_MAX_PARALLEL: z.coerce.number().int().positive().default(3),
+  // The most clips in one report (one drop of a folder, or clips added one after another).
+  MAX_CLIPS_PER_REPORT: z.coerce.number().int().positive().default(20),
 
   // Clip limits, checked in the browser before uploading and on the server before queueing.
   MAX_UPLOAD_MB: z.coerce.number().positive().default(1024),

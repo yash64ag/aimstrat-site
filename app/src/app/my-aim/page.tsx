@@ -3,6 +3,7 @@ import { MyAimView } from "@/components/MyAimView";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { allReports, listClips } from "@/lib/clips";
 import { previewReports } from "@/lib/engine/preview";
+import { listReports } from "@/lib/reports";
 import { currentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "My aim" };
@@ -23,12 +24,13 @@ export default async function MyAimPage() {
       </Page>
     );
   }
-  const [reports, clips] = await Promise.all([allReports(user), listClips(user)]);
+  const [reports, clips, reportsList] = await Promise.all([allReports(user), listClips(user), listReports(user)]);
   return (
     <Page>
       <PageHead label="My aim" title="Your aim, over time" />
       <MyAimView
         reports={reports}
+        reportsList={reportsList}
         clips={clips.map((c) => ({ id: c.id, name: c.name, status: c.status, when: c.createdAt, href: `/clips/${c.id}` }))}
       />
     </Page>

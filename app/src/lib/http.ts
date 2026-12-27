@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { config } from "@/lib/config";
-import { ClipError } from "@/lib/clips";
+import { ClipError } from "@/lib/errors";
 import { recordError } from "@/lib/monitor";
 import { userFromRequest, type CurrentUser } from "@/lib/session";
 

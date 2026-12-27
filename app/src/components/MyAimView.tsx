@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IssueTrend } from "@/components/results/IssueTrend";
 import { WorkOn } from "@/components/results/WorkOn";
+import { ReportList, type ReportListItem } from "@/components/reports/ReportList";
 import { Soon } from "@/components/site";
 import { Tile } from "@/components/sections";
 import type { ClipReport } from "@/lib/engine/model";
@@ -19,7 +20,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   failed: { label: "Analysis failed", tone: "text-danger" },
 };
 
-function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-5">
       <div className="text-sm text-text-3">{label}</div>
@@ -36,9 +37,11 @@ function H2({ children }: { children: React.ReactNode }) {
 export function MyAimView({
   reports,
   clips,
+  reportsList,
   preview = false,
 }: {
   preview?: boolean;
+  reportsList?: ReportListItem[];
   reports: { clipId: string; name: string; when: Date; report: ClipReport }[];
   clips: ClipListItem[];
 }) {
@@ -110,11 +113,23 @@ export function MyAimView({
         </Tile>
       </section>
 
+      {reportsList && reportsList.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <H2>Your reports</H2>
+            <Link href="/upload" className="text-sm font-semibold text-accent">
+              New report →
+            </Link>
+          </div>
+          <ReportList reports={reportsList} />
+        </section>
+      )}
+
       <section>
         <div className="mb-4 flex items-baseline justify-between gap-3">
           <H2>Your clips</H2>
           <Link href="/upload" className="text-sm font-semibold text-accent">
-            Upload a clip →
+            Upload clips →
           </Link>
         </div>
         {clips.length ? (

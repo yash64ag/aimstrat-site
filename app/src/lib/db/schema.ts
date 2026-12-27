@@ -97,6 +97,26 @@ export const preferences = pgTable("preferences", {
   updatedAt: updated(),
 });
 
+/**
+ * A report: the clips a player added together (a folder, several files, or one after another on the
+ * upload page). Its page combines their analyses into one list of top problems, then shows each clip.
+ */
+export const clipBatch = pgTable(
+  "clip_batch",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // When the "report ready" email went out, and how many finished clips it covered (a clip added
+    // after that gets its own email once everything is finished again).
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    notifiedClips: integer("notified_clips").notNull().default(0),
+    createdAt: created(),
+  },
+  (t) => [index("clip_batch_user_created_idx").on(t.userId, t.createdAt)],
+);
+
 export const CLIP_STATUSES = [
   "uploading", // the browser is sending parts
   "rejected", // uploaded but failed the checks (reason in reject_reason); the video is deleted
@@ -114,6 +134,8 @@ export const clip = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    // The report this clip belongs to (null for clips uploaded before reports existed).
+    batchId: text("batch_id").references(() => clipBatch.id, { onDelete: "set null" }),
     status: text("status").$type<ClipStatus>().notNull().default("uploading"),
     originalName: text("original_name").notNull(),
     contentType: text("content_type").notNull(),
@@ -135,7 +157,7 @@ export const clip = pgTable(
     createdAt: created(),
     updatedAt: updated(),
   },
-  (t) => [index("clip_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [index("clip_user_created_idx").on(t.userId, t.createdAt), index("clip_batch_idx").on(t.batchId)],
 );
 
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;

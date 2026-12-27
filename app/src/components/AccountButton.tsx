@@ -38,7 +38,7 @@ export function AccountButton() {
         <div className="truncate border-b border-line px-4 py-2.5 text-text-3">{u.email}</div>
         {[
           ["My aim", "/my-aim"],
-          ["Upload a clip", "/upload"],
+          ["Upload clips", "/upload"],
           ["Settings", "/settings"],
           ["Billing", "/billing"],
         ].map(([label, href]) => (

@@ -1,6 +1,7 @@
 // End-to-end check of the whole flow in a real browser: closed sign-in, a refused clip, an upload
-// that drops a part and resumes, the queue, the stub worker, results in step with the video, the
-// "ready" email, the training opt-in, and deleting a clip.
+// that drops a part and resumes, the queue, the stub worker, the report and the clip's results in
+// step with the video, the "ready" email, the training opt-in, and deleting a clip. Then several
+// clips at once, one more right after, and a folder, all read into one report.
 //
 // Needs: Playwright with Chromium (npm i -D playwright && npx playwright install chromium), ffmpeg,
 // Python 3, and the dev server started with the owner allowed and a matching APP_URL:
@@ -18,6 +19,10 @@ fs.mkdirSync(SP + '/clips'); fs.mkdirSync(SP + '/shots');
 const ff = (args, out) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', args, '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '14M', SP + '/clips/' + out]);
 ff('testsrc2=duration=12:size=1280x720:rate=60', 'my_clip.mp4');
 ff('testsrc2=duration=8:size=640x360:rate=60', 'small.mp4');
+fs.mkdirSync(SP + '/clips/batch'); fs.mkdirSync(SP + '/clips/folder');
+for (const n of ['a_first.mp4', 'b_second.mp4', 'c_third.mp4', 'd_later.mp4']) ff('testsrc2=duration=6:size=1280x720:rate=60', 'batch/' + n);
+for (const n of ['clip_1.mp4', 'clip_2.mp4']) ff('testsrc2=duration=6:size=1280x720:rate=30', 'folder/' + n);
+fs.writeFileSync(SP + '/clips/folder/notes.txt', 'not a clip');
 const log = (...a) => console.log('•', ...a);
 (async () => {
   const b = await chromium.launch();
@@ -50,8 +55,10 @@ const log = (...a) => console.log('•', ...a);
 
   // 3. a clip that is too small is refused in the browser
   await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/small.mp4');
-  await p.getByText("can't be analysed").waitFor();
-  log('small clip refused:', (await p.locator('div[role=alert].rounded-lg').innerText()).replace(/\s+/g, ' ').slice(0, 120));
+  const refused = p.locator('[data-testid=upload-row][data-state=refused]');
+  await refused.waitFor();
+  log('small clip refused:', (await refused.innerText()).replace(/\s+/g, ' ').slice(0, 140));
+  await refused.getByRole('button', { name: 'Remove' }).click();
 
   // 4. upload with a dropped part, then resume by choosing the file again
   let fails = 0;
@@ -61,22 +68,27 @@ const log = (...a) => console.log('•', ...a);
     return route.continue();
   });
   await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/my_clip.mp4');
-  await p.getByText('Choose the same file again').waitFor({ timeout: 120000 });
-  log('part 3 blocked', fails, 'times; upload stopped with resume hint');
+  await p.getByText('Retry to continue where it stopped').waitFor({ timeout: 120000 });
+  log('part 3 blocked', fails, 'times; upload stopped with a Retry');
   await p.unroute('**/api/storage/part?*');
-  await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/my_clip.mp4');
+  await p.getByRole('button', { name: 'Retry' }).click();
   await p.getByText('resumed').waitFor({ timeout: 30000 }).then(() => log('resumed: yes')).catch(() => log('resumed label not seen'));
-  await p.waitForURL('**/clips/*', { timeout: 120000 });
-  const clipUrl = p.url();
-  await p.getByText('Waiting for a GPU').waitFor();
-  log('queued at', new URL(clipUrl).pathname);
+  await p.locator('[data-testid=upload-row][data-state=queued]').waitFor({ timeout: 120000 });
+  log('queued; the page stayed on', new URL(p.url()).pathname);
   await p.screenshot({ path: SP + '/shots/app-queued.png' });
 
-  // 5. the stub worker does the job; the page updates by itself
-  const out = execFileSync(process.platform === 'win32' ? 'py' : 'python3', [process.env.REPO + '/worker/stub_worker.py', '--url', BASE, '--once', '--stage-seconds', '0.6']).toString();
+  // 5. the stub worker does the job; the upload page follows it, then the report shows it
+  const py = process.platform === 'win32' ? 'py' : 'python3';
+  const out = execFileSync(py, [process.env.REPO + '/worker/stub_worker.py', '--url', BASE, '--once', '--stage-seconds', '0.6']).toString();
   log('worker:', out.trim().split('\n').join(' | '));
-  await p.getByText('Test result.').waitFor({ timeout: 30000 });
-  log('results shown without reload');
+  await p.getByText('Your report is ready').waitFor({ timeout: 30000 });
+  log('upload page says the report is ready');
+  await p.getByRole('link', { name: 'See the report' }).click();
+  await p.waitForURL('**/reports/*');
+  const reportUrl = p.url();
+  await p.getByText('Test result.').first().waitFor({ timeout: 30000 });
+  log('report with one clip, opened:', await p.locator('[data-testid=report-clip]').count(), 'clip;', 'top problems listed:', await p.locator('[data-testid=top-problems] > li').count());
+  const clipUrl = BASE + (await p.getByRole('link', { name: 'Open this clip on its own page' }).getAttribute('href'));
   const vid = p.locator('video');
   await vid.evaluate(v => new Promise(r => v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
   log('video duration', await vid.evaluate(v => v.duration.toFixed(2)));
@@ -100,10 +112,42 @@ const log = (...a) => console.log('•', ...a);
   // 7. delete the clip
   p.on('dialog', d => d.accept());
   await p.goto(clipUrl);
+  log('clip page links back to', await p.getByRole('link', { name: '← Report' }).getAttribute('href'), '(report was', new URL(reportUrl).pathname + ')');
   await p.getByRole('button', { name: 'Delete clip' }).click();
   await p.waitForURL(BASE + '/my-aim');
   log('after delete, clips listed:', await p.locator('a[href^="/clips/"]').count());
   log('storage objects left:', fs.readdirSync(process.env.REPO + '/.data/storage/objects', { recursive: true }).filter(f => f.endsWith('.mp4')).length);
+
+  // 8. several clips at once, one more right after, and a folder: one report
+  await p.goto(BASE + '/upload');
+  const startNew = p.getByRole('button', { name: 'Start a new report' });
+  if (await startNew.count()) await startNew.click();
+  const worker = require('child_process').spawn(py, [process.env.REPO + '/worker/stub_worker.py', '--url', BASE, '--stage-seconds', '0.3', '--poll', '1'], { stdio: 'ignore' });
+  try {
+    await p.setInputFiles('[data-testid=clip-input]', ['a_first.mp4', 'b_second.mp4', 'c_third.mp4'].map(n => SP + '/clips/batch/' + n));
+    await p.waitForTimeout(300);
+    await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/batch/d_later.mp4'); // while the others upload
+    await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/batch/a_first.mp4'); // the same file again
+    await p.setInputFiles('[data-testid=folder-input]', SP + '/clips/folder');
+    log('rows:', await p.locator('[data-testid=upload-row]').count(), '| note:', await p.locator('p[role=status]').first().innerText().catch(() => ''));
+    await p.screenshot({ path: SP + '/shots/multi-uploading.png' });
+    await p.getByText('Your report is ready').waitFor({ timeout: 180000 });
+    log('row states:', (await p.locator('[data-testid=upload-row]').evaluateAll(els => els.map(e => e.dataset.state))).join(','));
+    await p.screenshot({ path: SP + '/shots/multi-ready.png', fullPage: true });
+  } finally {
+    worker.kill();
+  }
+  await p.getByRole('link', { name: 'See the report' }).click();
+  await p.waitForURL('**/reports/*');
+  log('report: clips', await p.locator('[data-testid=report-clip]').count(), '| top problems', await p.locator('[data-testid=top-problems] > li').count(), '| held up', await p.locator('[data-testid=held-up] > li').count());
+  await p.screenshot({ path: SP + '/shots/report.png', fullPage: true });
+  await p.locator('[data-testid=report-clip] button').nth(1).click();
+  await p.locator('video').first().waitFor();
+  await p.screenshot({ path: SP + '/shots/report-clip-open.png', fullPage: true });
+  await p.goto(BASE + '/dev/outbox');
+  log('newest email:', (await p.locator('li .font-medium').first().innerText()));
+  await p.goto(BASE + '/my-aim');
+  log('my aim lists reports:', await p.locator('a[href^="/reports/"]').count());
 
   log('page errors (5 connection resets are the dropped part):', errs.length, errs.map(e => e.slice(0, 160)));
   log('screenshots in', SP + '/shots');

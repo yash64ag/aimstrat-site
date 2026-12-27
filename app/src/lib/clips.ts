@@ -4,30 +4,26 @@ import fs from "node:fs";
 import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { config, limits } from "@/lib/config";
 import { getDb } from "@/lib/db";
-import { clip, job, result, user, type ClipStatus } from "@/lib/db/schema";
+import { clip, clipBatch, job, result, user, type ClipStatus } from "@/lib/db/schema";
 import { monthlyClipLimit } from "@/lib/access";
 import { getStorage, clipKey } from "@/lib/storage";
 import { probeVideo } from "@/lib/upload/mp4";
 import { checkFile, checkVideo, contentTypeFor, extensionOf, partSizeFor } from "@/lib/upload/rules";
 import { enqueue } from "@/lib/jobs";
+import { ClipError } from "@/lib/errors";
+import { notifyIfReportFinished } from "@/lib/notify";
+import { reportForUpload } from "@/lib/reports";
 import { parseClipResult } from "@/lib/engine/parse";
 import type { ClipReport } from "@/lib/engine/model";
 import type { CurrentUser } from "@/lib/session";
 
 /* Everything a player does with their clips. Every function takes the user and only touches their rows. */
 
-export class ClipError extends Error {
-  constructor(
-    message: string,
-    public status = 400,
-  ) {
-    super(message);
-  }
-}
+export { ClipError };
 
 const PART_URL_SECONDS = 60 * 60;
 
-export async function startUpload(u: CurrentUser, input: { name: string; size: number }) {
+export async function startUpload(u: CurrentUser, input: { name: string; size: number; reportId?: string | null }) {
   const name = input.name.slice(0, 200);
   const problems = checkFile(name, input.size, limits);
   if (problems.length) throw new ClipError(problems.join(" "));
@@ -55,6 +51,8 @@ export async function startUpload(u: CurrentUser, input: { name: string; size: n
     if (n >= limit) throw new ClipError(`You've used this month's ${limit} clips.`, 429);
   }
 
+  // The report it joins: the one the upload page is filling, or a new one.
+  const batchId = await reportForUpload(u, input.reportId);
   const id = crypto.randomUUID();
   const ext = extensionOf(name);
   const key = clipKey(u.id, id, ext === "m4v" ? "mp4" : ext);
@@ -64,6 +62,7 @@ export async function startUpload(u: CurrentUser, input: { name: string; size: n
   await db.insert(clip).values({
     id,
     userId: u.id,
+    batchId,
     originalName: name,
     contentType,
     sizeBytes: input.size,
@@ -71,7 +70,7 @@ export async function startUpload(u: CurrentUser, input: { name: string; size: n
     multipartUploadId: uploadId,
     partSize,
   });
-  return { clipId: id, partSize, partCount: Math.ceil(input.size / partSize) };
+  return { clipId: id, reportId: batchId, partSize, partCount: Math.ceil(input.size / partSize) };
 }
 
 async function ownClip(u: CurrentUser, clipId: string) {
@@ -109,8 +108,14 @@ export async function uploadedParts(u: CurrentUser, clipId: string) {
  * The browser says every part is sent. Joins the parts, reads the file's own header, and either
  * queues the clip or refuses it (deleting the video) with the reason.
  */
-export async function finishUpload(u: CurrentUser, clipId: string) {
+export async function finishUpload(u: CurrentUser, clipId: string, reportId?: string | null) {
   const c = await uploading(u, clipId);
+  // A resumed upload (started on an earlier visit) joins the report the upload page is filling now.
+  if (reportId && reportId !== c.batchId) {
+    const batchId = await reportForUpload(u, reportId);
+    const db = await getDb();
+    await db.update(clip).set({ batchId }).where(eq(clip.id, c.id));
+  }
   const storage = getStorage();
   const count = Math.ceil(c.sizeBytes / c.partSize);
   const parts = await storage.listParts(c.storageKey, c.multipartUploadId);
@@ -149,6 +154,7 @@ export async function finishUpload(u: CurrentUser, clipId: string) {
     .where(eq(clip.id, c.id));
   if (reason) {
     await storage.delete(c.storageKey);
+    await notifyIfReportFinished(c.id).catch(() => undefined); // the last clip of a report may be the refused one
     return { status: "rejected" as const, reason };
   }
   await enqueue(c.id);
@@ -193,6 +199,7 @@ export async function listClips(u: CurrentUser) {
       id: clip.id,
       name: clip.originalName,
       status: clip.status,
+      batchId: clip.batchId,
       createdAt: clip.createdAt,
       durationS: clip.durationS,
       rejectReason: clip.rejectReason,
@@ -289,5 +296,15 @@ export async function cleanUp() {
     if (c.multipartUploadId) await storage.abortMultipart(c.storageKey, c.multipartUploadId).catch(() => undefined);
     await db.delete(clip).where(eq(clip.id, c.id));
   }
-  return { videosDeleted: old.length, abandonedUploads: stale.length };
+  // Reports left empty for a day (every clip deleted, or none ever finished uploading).
+  const empty = await db
+    .delete(clipBatch)
+    .where(
+      and(
+        lt(clipBatch.createdAt, new Date(Date.now() - 86400_000)),
+        sql`NOT EXISTS (SELECT 1 FROM ${clip} WHERE ${clip.batchId} = ${clipBatch.id})`,
+      ),
+    )
+    .returning({ id: clipBatch.id });
+  return { videosDeleted: old.length, abandonedUploads: stale.length, emptyReports: empty.length };
 }

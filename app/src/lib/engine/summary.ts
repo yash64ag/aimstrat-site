@@ -2,14 +2,14 @@ import type { ClipReport, Issue } from "./model";
 import { ISSUE_INFO } from "./words";
 
 /**
- * "What to work on" across several clips: the engine's per-clip rankings added together
- * (fights judged and fights with the issue summed; the degree averaged over the fights that had
- * it), ranked the way the engine ranks a batch: share x mean degree x weight.
+ * Every issue judged across several clips, found or not: the engine's per-clip counts added
+ * together (fights judged and fights with the issue summed; the degree averaged over the fights that
+ * had it), scored the way the engine ranks a batch: share x mean degree x weight.
  */
-export function combineIssues(reports: ClipReport[]): Issue[] {
+export function combineJudged(reports: ClipReport[]): Issue[] {
   const by = new Map<string, { applies: number; withIssue: number; degreeSum: number; weight: number; name: string }>();
   for (const r of reports) {
-    for (const i of r.issues) {
+    for (const i of r.judged) {
       const row = by.get(i.code) ?? { applies: 0, withIssue: 0, degreeSum: 0, weight: i.weight, name: i.name };
       row.applies += i.applies;
       row.withIssue += i.withIssue;
@@ -32,8 +32,33 @@ export function combineIssues(reports: ClipReport[]): Issue[] {
         score: share * meanDegree * r.weight,
       };
     })
-    .filter((i) => i.withIssue > 0)
     .sort((a, b) => b.score - a.score);
+}
+
+/** "What to work on" across several clips: the issues seen at least once, most important first. */
+export function combineIssues(reports: ClipReport[]): Issue[] {
+  return combineJudged(reports).filter((i) => i.withIssue > 0);
+}
+
+/**
+ * What held up: issues the engine could judge in at least `minFights` fights and found in no more
+ * than `maxShare` of them, most fights judged first. Only what the clips show; nothing generic.
+ */
+export function strengths(reports: ClipReport[], { minFights = 3, maxShare = 0.2, limit = 3 } = {}): Issue[] {
+  return combineJudged(reports)
+    .filter((i) => i.applies >= minFights && i.share <= maxShare)
+    .sort((a, b) => a.share - b.share || b.applies - a.applies)
+    .slice(0, limit);
+}
+
+/** Where an issue showed up: each clip with at least one fight that had it. */
+export function issueByClip(items: { clipId: string; name: string; report: ClipReport }[], code: string) {
+  return items
+    .map((it) => {
+      const i = it.report.judged.find((x) => x.code === code);
+      return { clipId: it.clipId, name: it.name, withIssue: i?.withIssue ?? 0, applies: i?.applies ?? 0 };
+    })
+    .filter((x) => x.withIssue > 0);
 }
 
 export type TrendPoint = { clipId: string; label: string; when: string; share: number | null; applies: number; withIssue: number };

@@ -1,6 +1,7 @@
 # AimStrat web app: notes for Claude
 
-Read `README.md` and `docs/DECISIONS.md` first. `AGENTS.md` (written by Next.js) says to read the
+Read `README.md` and `docs/DECISIONS.md` first, and `docs/WHERE_WE_ARE.md` for the latest state and
+what's next. `AGENTS.md` (written by Next.js) says to read the
 Next.js docs in `node_modules/next/dist/docs/` before writing Next.js code: this is Next 16.
 
 ## Rules that are not optional

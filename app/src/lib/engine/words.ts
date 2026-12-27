@@ -103,6 +103,19 @@ export const ISSUE_INFO: Record<string, { title: string; what: string; phase: "P
   },
 };
 
+/** What it looks like when an issue rarely shows up (for "what held up" in a report). */
+export const STRENGTH_TITLE: Record<string, string> = {
+  A1: "Crosshair held at head height",
+  A2: "Crosshair close to where enemies appeared",
+  C1: "Quick flicks",
+  C2x: "Flicks that didn't go past the head sideways",
+  C3x: "Flicks that didn't stop short sideways",
+  C2y: "Flicks that didn't go past head height",
+  C3y: "Flicks that reached head height",
+  C4: "Few corrections after the flick",
+  T1: "Kept up with moving heads",
+};
+
 export function outcomeWord(outcome: string, killAt: number | null): string {
   if (outcome === "killed") return killAt != null ? `Kill at ${killAt.toFixed(2)} s` : "Kill";
   if (outcome === "out_of_view") return "Went out of view";

@@ -5,7 +5,7 @@ import { NavTabs } from "./NavTabs";
 
 export const TABS = [
   ["See analysis", "/analysis"],
-  ["Upload a clip", "/upload"],
+  ["Upload clips", "/upload"],
   ["My aim", "/my-aim"],
   ["Upgrade plan", "/pricing"],
 ] as const;
@@ -57,7 +57,7 @@ export function SiteFooter() {
           <Wordmark />
           <p className="text-text-3">High level aim analysis for Valorant, from a clip.</p>
         </div>
-        <FooterCol title="Product" links={[["See analysis", "/analysis"], ["Upload a clip", "/upload"], ["My aim", "/my-aim"], ["Upgrade plan", "/pricing"]]} />
+        <FooterCol title="Product" links={[["See analysis", "/analysis"], ["Upload clips", "/upload"], ["My aim", "/my-aim"], ["Upgrade plan", "/pricing"]]} />
         <FooterCol title="Help" links={[["FAQ", "/#faq"], ["Clip guide", "/#clips"], ["Contact", "/contact"], ["Discord server", "/contact#discord"]]} />
         <FooterCol title="Legal" links={[["Privacy", "/privacy"], ["Terms", "/terms"]]} />
       </div>

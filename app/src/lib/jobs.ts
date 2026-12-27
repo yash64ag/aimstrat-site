@@ -3,10 +3,10 @@ import crypto from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
-import { clip, job, preferences, result, user } from "@/lib/db/schema";
+import { clip, job, result } from "@/lib/db/schema";
 import { parseClipResult } from "@/lib/engine/parse";
-import { analysisDoneEmail, sendEmail } from "@/lib/email";
 import { recordError } from "@/lib/monitor";
+import { notifyIfReportFinished } from "@/lib/notify";
 
 /*
  * The analysis queue: a table in Postgres. A worker claims the oldest waiting job with
@@ -28,8 +28,55 @@ export async function enqueue(clipId: string): Promise<string> {
   const id = crypto.randomUUID();
   await db.insert(job).values({ id, clipId, maxAttempts: config.JOB_MAX_ATTEMPTS });
   await db.update(clip).set({ status: "queued", error: null }).where(eq(clip.id, clipId));
-  void wakeWorker({ job_id: id });
+  void wakeIfRoom(id);
   return id;
+}
+
+/** Jobs a worker holds right now (running, lease not run out). */
+async function runningCount(): Promise<number> {
+  const db = await getDb();
+  const r = await db.execute(sql`SELECT count(*)::int AS n FROM ${job} WHERE status = 'running' AND lease_until >= now()`);
+  return rowsOf<{ n: number }>(r)[0]?.n ?? 0;
+}
+
+/**
+ * Wakes a worker for a newly queued job, unless WORKER_MAX_PARALLEL workers are already busy: a
+ * busy worker takes the next job when it finishes its own, so a batch of clips is read by a few
+ * GPUs one after another instead of one GPU per clip (each GPU is billed for starting and idling).
+ */
+async function wakeIfRoom(jobId: string): Promise<void> {
+  try {
+    if ((await runningCount()) >= config.WORKER_MAX_PARALLEL) return;
+  } catch (e) {
+    recordError("jobs/wake check", e);
+  }
+  await wakeWorker({ job_id: jobId });
+}
+
+let lastWarmAt = 0;
+
+/**
+ * When an upload starts: wake a GPU so it is ready by the time the clip is uploaded, unless one is
+ * already busy or was woken in the last 90 s (several clips uploading in a row need one warm-up).
+ */
+export async function warmForUpload(): Promise<void> {
+  if (!config.WORKER_WAKE_URL || Date.now() - lastWarmAt < 90_000) return;
+  try {
+    if ((await runningCount()) > 0) return;
+  } catch {
+    /* warm anyway */
+  }
+  lastWarmAt = Date.now();
+  await wakeWorker({ warm: true });
+}
+
+/**
+ * How many more workers would be useful now: the jobs waiting, but no more than WORKER_MAX_PARALLEL
+ * workers in all. Answered to the worker's safety check (GET /api/worker/queue, field `waiting`).
+ */
+export async function workersWanted(): Promise<number> {
+  const [waiting, running] = await Promise.all([waitingCount(), runningCount()]);
+  return Math.max(0, Math.min(waiting, config.WORKER_MAX_PARALLEL - running));
 }
 
 /**
@@ -76,6 +123,7 @@ async function expireAbandoned(): Promise<void> {
     .returning({ clipId: job.clipId });
   for (const d of dead) {
     await db.update(clip).set({ status: "failed", error: "The analysis stopped responding. Try uploading again." }).where(eq(clip.id, d.clipId));
+    await notifyIfReportFinished(d.clipId).catch((e) => recordError("jobs/report email", e));
   }
 }
 
@@ -148,7 +196,7 @@ export async function complete(jobId: string, workerId: string, data: unknown) {
     .onConflictDoUpdate({ target: result.clipId, set: { schema: report.schema, engineVersion: report.engineVersion, data, createdAt: sql`now()` } });
   await db.update(job).set({ status: "done", progress: 1, stage: "done", finishedAt: sql`now()`, leaseUntil: null }).where(eq(job.id, jobId));
   await db.update(clip).set({ status: "done", error: null }).where(eq(clip.id, o.job.clipId));
-  await notifyDone(o.job.clipId, report.fights.length).catch((e) => recordError("jobs/ready email", e));
+  await notifyIfReportFinished(o.job.clipId).catch((e) => recordError("jobs/report email", e));
   return { ok: true as const };
 }
 
@@ -168,17 +216,6 @@ export async function fail(jobId: string, workerId: string, message: string, ret
   }
   await db.update(job).set({ status: "failed", error: msg, finishedAt: sql`now()`, leaseUntil: null }).where(eq(job.id, jobId));
   await db.update(clip).set({ status: "failed", error: msg }).where(eq(clip.id, o.job.clipId));
+  await notifyIfReportFinished(o.job.clipId).catch((e) => recordError("jobs/report email", e));
   return { ok: true as const, retried: false };
-}
-
-async function notifyDone(clipId: string, fights: number) {
-  const db = await getDb();
-  const [row] = await db
-    .select({ email: user.email, name: clip.originalName, wants: preferences.emailWhenDone })
-    .from(clip)
-    .innerJoin(user, eq(user.id, clip.userId))
-    .leftJoin(preferences, eq(preferences.userId, clip.userId))
-    .where(eq(clip.id, clipId));
-  if (!row || row.wants === false) return;
-  await sendEmail({ ...analysisDoneEmail(row.name, `${config.APP_URL}/clips/${clipId}`, fights), to: row.email });
 }

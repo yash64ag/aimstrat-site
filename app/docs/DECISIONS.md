@@ -19,6 +19,11 @@
 - **2026-12-26 · "Moving" is hidden from players.** Strokes the engine calls "moving" (not aim:
   stepping, setting up, turning elsewhere) are not shown on the timeline, the gap graph, the moves
   table or in the fight's sentences. The engine still sends them; `parse.ts` drops them.
+- **2026-12-27 · Many clips, one report.** A player can drop a folder, several clips at once, or
+  one clip after another in quick succession; every clip added on the upload page goes into one
+  report. Once they're all done, the report page shows one combined list of the player's top
+  problems across the clips, then each clip with its own analysis below. In the code: table
+  `clip_batch` (a "report"), `/reports/[id]`, one "report ready" email per report.
 
 ## Carried over from the engine work (the product brief)
 
@@ -45,6 +50,9 @@
 | Default limits: 1 GB, 5–90 s, 720p+, 25 fps+ (warning under 50 fps) | the brief's 10–60 s of fighting, with room to trim | all in environment variables |
 | Videos deleted after 30 days, analyses kept | the less video kept, the less to protect | any number of days (`CLIP_RETENTION_DAYS`) |
 | Monitoring: a GitHub check every 10 minutes on the public deploy repo, alert emails through Resend (address and key in the repo's secrets), an issue per problem as a record; errors kept on the server, shown on `/admin` | free with no new account (GitHub Actions is free on public repositories); outside the server, so it notices when the server is down | UptimeRobot or Better Stack free plans (new account), Sentry for errors (new account, sends error details off the server) |
+| Reports: up to 20 clips each (`MAX_CLIPS_PER_REPORT`), open to new clips for 24 h; clips upload one at a time from the browser | a cap keeps one drop from spending the month's GPU credit; one at a time means the first clips are read while later ones upload | no cap; several uploads in parallel |
+| At most 3 GPUs at once (`WORKER_MAX_PARALLEL`): the site wakes a GPU only while fewer than 3 are busy, and the 5-minute safety check is told the same | each GPU is billed for starting (~13 s) and idling (60 s); 3 GPUs read a 20-clip report almost as fast as uploading it | one GPU per clip, up to Modal's 10 |
+| "What held up": issues judged in at least 3 fights and found in no more than 1 in 5 | only what the clips show (no generic praise), and not from one or two fights | none shown until the engine's advice layer exists |
 | Gap graph: speed in its own panel under the gap | one scale per chart reads more clearly than two lines on two scales | the owner's phase page puts both in one |
 
 ## Open questions for the owner

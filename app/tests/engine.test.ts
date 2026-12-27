@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import sampleFight from "../fixtures/sample_fight.json";
 import { parseClipResult, parseLanding } from "@/lib/engine/parse";
 import { SAMPLE_RESULT } from "@/lib/engine/sample";
-import { combineIssues } from "@/lib/engine/summary";
+import { combineIssues, issueByClip, strengths } from "@/lib/engine/summary";
 import { landingPhrase } from "@/lib/engine/words";
 
 describe("engine output", () => {
@@ -71,5 +71,33 @@ describe("engine output", () => {
     expect(c3y.withIssue).toBe(2);
     expect(c3y.meanDegree).toBeCloseTo(1.5);
     expect(c3y.score).toBeCloseTo(0.5 * 1.5);
+  });
+
+  it("finds what held up across a report, and which clips a problem showed up in", () => {
+    const clipA = parseClipResult({
+      ...(SAMPLE_RESULT as Record<string, unknown>),
+      issues: [
+        { code: "C1", applies: 2, with_issue: 0, mean_degree: 0 },
+        { code: "A1", applies: 2, with_issue: 2, mean_degree: 2 },
+      ],
+    });
+    const clipB = parseClipResult({
+      ...(SAMPLE_RESULT as Record<string, unknown>),
+      issues: [
+        { code: "C1", applies: 3, with_issue: 1, mean_degree: 1 },
+        { code: "A1", applies: 1, with_issue: 0, mean_degree: 0 },
+        { code: "C4", applies: 2, with_issue: 0, mean_degree: 0 },
+      ],
+    });
+    // C1: 1 of 5 fights (20%), held up. C4: 0 of 2, too few fights to say. A1: 2 of 3, a problem.
+    expect(strengths([clipA, clipB]).map((i) => i.code)).toEqual(["C1"]);
+    const where = issueByClip(
+      [
+        { clipId: "a", name: "a.mp4", report: clipA },
+        { clipId: "b", name: "b.mp4", report: clipB },
+      ],
+      "A1",
+    );
+    expect(where).toEqual([{ clipId: "a", name: "a.mp4", withIssue: 2, applies: 2 }]);
   });
 });

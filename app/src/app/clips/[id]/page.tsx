@@ -34,9 +34,15 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <Link href="/my-aim" className="text-sm text-text-3 hover:text-text">
-            ← My aim
-          </Link>
+          {clip.batchId ? (
+            <Link href={`/reports/${clip.batchId}`} className="text-sm text-text-3 hover:text-text">
+              ← Report
+            </Link>
+          ) : (
+            <Link href="/my-aim" className="text-sm text-text-3 hover:text-text">
+              ← My aim
+            </Link>
+          )}
           <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">{clip.originalName}</h1>
           {meta && <p className="text-sm text-text-3 tabular">{meta}</p>}
         </div>
@@ -52,7 +58,7 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
 
       {clip.status === "uploading" && (
         <Notice title="The upload didn't finish">
-          Go back to <Link href="/upload" className="underline">Upload a clip</Link> and choose the same file again: it continues where
+          Go back to <Link href="/upload" className="underline">Upload clips</Link> and choose the same file again: it continues where
           it stopped. Unfinished uploads are removed after a day.
         </Notice>
       )}

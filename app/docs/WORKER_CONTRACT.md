@@ -106,19 +106,25 @@ lasts. `409`: the job is no longer yours.
 ### `GET /api/worker/queue`
 
 ```json
-{ "waiting": 2 }
+{ "waiting": 2, "queued": 7 }
 ```
 
-How many jobs a worker could claim right now (the same test as `claim`). The Modal worker's
-safety check reads it every few minutes and starts a GPU for each, in case a wake-up was missed.
+`queued`: how many jobs a worker could claim right now (the same test as `claim`). `waiting`: how
+many more workers are worth starting now, that is `queued`, but no more than `WORKER_MAX_PARALLEL`
+(default 3) workers in all, counting the ones holding a job. The Modal worker's safety check reads
+`waiting` every few minutes and starts that many GPUs, in case a wake-up was missed. A busy worker
+claims the next job when it finishes its own, so a report of many clips is read by a few GPUs one
+after another.
 
 ### The wake-up (`WORKER_WAKE_URL`, optional)
 
 The web app POSTs to `WORKER_WAKE_URL` with `Authorization: Bearer <WORKER_WAKE_TOKEN>`:
 
 - `{"warm": true}` when a player starts an upload: a GPU can start (and load the models) while
-  the clip uploads. Nothing to claim yet.
-- `{"job_id": "…"}` when a clip is queued: a worker should claim until the queue is empty.
+  the clip uploads. Nothing to claim yet. Sent at most once every 90 s, and not while a worker is
+  busy (several clips uploading in a row need one warm-up).
+- `{"job_id": "…"}` when a clip is queued: a worker should claim until the queue is empty. Not sent
+  while `WORKER_MAX_PARALLEL` workers already hold jobs (one of them takes it next).
 
 Best effort, 5 s timeout, never retried; a failure is written to the error log on `/admin`.
 
