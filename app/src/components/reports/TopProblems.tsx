@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { PhaseChip } from "@/components/results/bits";
+import { ProblemCard } from "@/components/results/ProblemCard";
 import type { Issue } from "@/lib/engine/model";
-import { ISSUE_INFO, STRENGTH_TITLE, degreeWord } from "@/lib/engine/words";
+import { ISSUE_INFO, STRENGTH_TITLE } from "@/lib/engine/words";
 
 type Where = { clipId: string; name: string; withIssue: number; applies: number };
 
@@ -16,39 +18,27 @@ export function TopProblems({ issues, where, hasRanking, limit = 3 }: { issues: 
   return (
     <ol className="space-y-3" data-testid="top-problems">
       {issues.slice(0, limit).map((i, k) => {
-        const info = ISSUE_INFO[i.code];
         const w = where[i.code] ?? [];
         return (
-          <li key={i.code} className="flex gap-3 rounded-xl border border-line bg-surface p-4">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-ink">{k + 1}</span>
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-lg font-semibold">{i.name}</span>
-                {info && <span className="text-xs text-text-3">{info.phase}</span>}
-              </div>
-              {info && <p className="text-sm text-text-2">{info.what}</p>}
-              <p className="text-sm tabular">
-                In <b>{i.withIssue}</b> of {i.applies} {fights(i.applies)} it could be judged in, {degreeWord(i.meanDegree)} on average.
-              </p>
-              {w.length > 0 && (
-                <p className="text-xs text-text-3">
-                  Showed up in:{" "}
-                  {w.slice(0, 6).map((x, j) => (
-                    <span key={x.clipId}>
-                      {j > 0 && " · "}
-                      <Link href={`#clip-${x.clipId}`} className="break-all underline hover:text-text">
-                        {x.name}
-                      </Link>{" "}
-                      <span className="whitespace-nowrap tabular">
-                        ({x.withIssue} of {x.applies})
-                      </span>
+          <ProblemCard key={i.code} rank={k + 1} issue={i} big>
+            {w.length > 0 && (
+              <p className="text-xs text-text-3">
+                Showed up in:{" "}
+                {w.slice(0, 6).map((x, j) => (
+                  <span key={x.clipId}>
+                    {j > 0 && " · "}
+                    <Link href={`#clip-${x.clipId}`} className="break-all underline hover:text-text">
+                      {x.name}
+                    </Link>{" "}
+                    <span className="whitespace-nowrap tabular">
+                      ({x.withIssue} of {x.applies})
                     </span>
-                  ))}
-                  {w.length > 6 && ` · and ${w.length - 6} more`}
-                </p>
-              )}
-            </div>
-          </li>
+                  </span>
+                ))}
+                {w.length > 6 && ` · and ${w.length - 6} more`}
+              </p>
+            )}
+          </ProblemCard>
         );
       })}
       {issues.length > limit && <li className="text-xs text-text-3">Also seen: {issues.slice(limit).map((i) => i.name).join(", ")}.</li>}
@@ -63,14 +53,25 @@ export function HeldUp({ items }: { items: Issue[] }) {
   }
   return (
     <ul className="space-y-2" data-testid="held-up">
-      {items.map((i) => (
-        <li key={i.code} className="rounded-xl border border-line bg-surface p-4">
-          <div className="font-semibold">{STRENGTH_TITLE[i.code] ?? `Rarely: ${i.name}`}</div>
-          <p className="mt-0.5 text-sm text-text-2 tabular">
-            A problem in {i.withIssue} of {i.applies} {fights(i.applies)} it could be judged in.
-          </p>
-        </li>
-      ))}
+      {items.map((i) => {
+        const info = ISSUE_INFO[i.code];
+        return (
+          <li key={i.code} className="flex gap-3 rounded-xl border border-accent/25 bg-accent-soft/40 p-4">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink" aria-hidden>
+              ✓
+            </span>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold">{STRENGTH_TITLE[i.code] ?? `Rarely: ${i.name}`}</span>
+                {info && <PhaseChip phase={info.phase} />}
+              </div>
+              <p className="text-sm text-text-2 tabular">
+                A problem in {i.withIssue} of {i.applies} {fights(i.applies)} it could be judged in.
+              </p>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -6,21 +6,26 @@ import { MOVE_INFO } from "@/lib/engine/words";
 import { FightDetail } from "./FightDetail";
 import { FightTimeline } from "./FightTimeline";
 import { GapGraph } from "./GapGraph";
+import { type FeedbackSetup, FightReportBox, MisreadForm } from "./MisreadReport";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
 
 /**
  * The results of one clip: the video (or, on the demo, a stand-in clock), the fight timeline,
- * the selected fight's gap graph kept in step with the video, and the fight's diagnosis.
+ * the selected fight's gap graph kept in step with the video, and the fight's diagnosis. With
+ * `feedback` (the player's own clip), each fight can be reported as misread, and a missed fight can
+ * be reported at the current moment of the video.
  */
 export function ResultsView({
   report,
   videoUrl,
   duration: givenDuration,
+  feedback,
 }: {
   report: ClipReport;
   videoUrl: string | null;
   duration: number | null;
+  feedback?: FeedbackSetup;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(report.fights[0]?.from ?? 0);
@@ -31,6 +36,11 @@ export function ResultsView({
   const stopAt = useRef<number | null>(null);
   const lastFrame = useRef<number | null>(null);
   const timeRef = useRef(time);
+  const [reported, setReported] = useState(feedback?.reported ?? []);
+  const [missedAt, setMissedAt] = useState<number | null>(null);
+  const [missedSent, setMissedSent] = useState(false);
+  const isReported = (fightId: string) => reported.some((r) => r.fightId === fightId);
+  const sent = (r: { fightId: string | null; fromS: number }) => setReported((list) => [...list, r]);
 
   const lastFightEnd = Math.max(0, ...report.fights.map((f) => f.to));
   const duration = videoDuration ?? givenDuration ?? lastFightEnd + 1;
@@ -179,6 +189,36 @@ export function ResultsView({
           onSeek={seek}
           onSelect={setSelectedId}
         />
+        {feedback &&
+          (missedAt != null ? (
+            <MisreadForm
+              setup={feedback}
+              target={{ kind: "missed", at: missedAt }}
+              onClose={() => setMissedAt(null)}
+              onSent={(r) => {
+                sent(r);
+                setMissedAt(null);
+                setMissedSent(true);
+              }}
+            />
+          ) : (
+            <p className="text-xs text-text-3">
+              {missedSent && <span className="text-accent">Reported, thanks. </span>}
+              Did the engine miss a fight?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  pause();
+                  setMissedAt(Math.round(timeRef.current * 10) / 10);
+                }}
+                className="underline hover:text-text"
+                data-testid="missed-fight"
+              >
+                Report one at {time.toFixed(1)} s
+              </button>{" "}
+              (pause the video where it happens first).
+            </p>
+          ))}
       </div>
 
       <div className="min-w-0 space-y-5">
@@ -200,6 +240,11 @@ export function ResultsView({
                 }`}
               >
                 Fight {f.index}
+                {feedback && isReported(f.id) && (
+                  <span className="ml-1 opacity-70" title="You reported this fight">
+                    ⚑
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -221,6 +266,16 @@ export function ResultsView({
               <GapGraph fight={selected} onHeadHeads={report.onHeadHeads} time={time} onSeek={seek} />
             </div>
             <FightDetail fight={selected} />
+            {feedback && (
+              <FightReportBox
+                key={selected.id}
+                setup={feedback}
+                fight={{ id: selected.id, index: selected.index }}
+                reported={isReported(selected.id)}
+                onSent={sent}
+                onOpen={pause}
+              />
+            )}
           </>
         ) : (
           <p className="text-text-2">The engine found no enemy fights in this clip.</p>

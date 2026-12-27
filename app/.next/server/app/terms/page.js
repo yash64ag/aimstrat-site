@@ -1,5 +1,5 @@
 var R=require("../../chunks/ssr/[turbopack]_runtime.js")("server/app/terms/page.js")
-R.c("server/chunks/ssr/[root-of-the-server]__02pi91vvf-gdz._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0u2gt8yuiyb_1._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_compiled_@edge-runtime_cookies_index_1kiz_an963mbg.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_0ie61y-1yzb5u.js")
 R.c("server/chunks/ssr/node_modules_next_dist_0-amwqbrge23p._.js")

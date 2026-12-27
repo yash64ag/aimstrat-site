@@ -25,6 +25,12 @@
   --move-track: #16a07e;
   --move-moving: #7b8491;
   --on-head: #3dff9e;
+  /* The three aim phases, on the analysis screens (owner, 2026-12-27: more colour there). The first
+     three slots of a palette checked for colour-blind readers on this background; always shown
+     with their names, never colour alone. */
+  --phase-placement: #338ced;
+  --phase-acquisition: #e76624;
+  --phase-holding: #00a888;
 }
 
 @theme inline {
@@ -44,6 +50,9 @@
   --color-adjust: var(--move-adjust);
   --color-track: var(--move-track);
   --color-moving: var(--move-moving);
+  --color-placement: var(--phase-placement);
+  --color-acquisition: var(--phase-acquisition);
+  --color-holding: var(--phase-holding);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -58,8 +67,11 @@ body {
   font-family: var(--font-sans);
 }
 
-a {
-  color: inherit;
+/* In the base layer, so a link's own text colour class (a utility) wins over it. */
+@layer base {
+  a {
+    color: inherit;
+  }
 }
 
 :focus-visible {
@@ -69,6 +81,14 @@ a {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* The soft glow behind a report's header: the three phase colours, faint. */
+.phase-glow {
+  background:
+    radial-gradient(55% 140% at 0% 0%, color-mix(in oklab, var(--phase-placement) 24%, transparent), transparent 70%),
+    radial-gradient(45% 140% at 55% 0%, color-mix(in oklab, var(--phase-acquisition) 16%, transparent), transparent 70%),
+    radial-gradient(50% 160% at 100% 0%, color-mix(in oklab, var(--phase-holding) 20%, transparent), transparent 70%);
 }
 
 /* the scan line in the home page hero while the demo clip is "analysed" */

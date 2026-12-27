@@ -43,6 +43,12 @@ export default function PrivacyPage() {
               Your clips are used to improve AimStrat&apos;s engine only if you turn that on in Settings. It is off unless
               you choose it, and you can turn it off at any time.
             </p>
+            <p className="mt-2">
+              If you report a fight the engine misread, we keep your report (the moment and what you wrote) and look at
+              that moment of the clip to find what went wrong. A report is used to train the engine only if you allow
+              training use, and only once we&apos;ve checked it. While it waits or is used, its clip may be kept past the{" "}
+              {config.CLIP_RETENTION_DAYS} days; turning training use off, or deleting the clip, ends that.
+            </p>
           </section>
           <section>
             <h2 className="mb-1 font-semibold text-text">Deleting</h2>

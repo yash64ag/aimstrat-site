@@ -46,7 +46,16 @@ export function landingPhrase(l: Landing | null): string {
  * The engine's issue codes (aim.py NAMES), in player words. `what` describes what was measured;
  * it is not advice. Practice advice comes from the engine's advice layer once it exists.
  */
-export const ISSUE_INFO: Record<string, { title: string; what: string; phase: "Placement" | "Acquisition" | "Holding"; weight: number }> = {
+export type Phase = "Placement" | "Acquisition" | "Holding";
+
+/** The three phases of a fight, in order, with their colour on the analysis screens (globals.css). */
+export const PHASE_INFO: Record<Phase, { n: number; colour: string; about: string }> = {
+  Placement: { n: 1, colour: "var(--phase-placement)", about: "where your crosshair was as they appeared" },
+  Acquisition: { n: 2, colour: "var(--phase-acquisition)", about: "getting your crosshair onto the head" },
+  Holding: { n: 3, colour: "var(--phase-holding)", about: "staying on the head once you got there" },
+};
+
+export const ISSUE_INFO: Record<string, { title: string; what: string; phase: Phase; weight: number }> = {
   A1: {
     title: "Crosshair at the wrong height",
     what: "Before the enemy appeared, your crosshair was held above or below their head height.",

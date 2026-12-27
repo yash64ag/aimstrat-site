@@ -24,6 +24,20 @@
   report. Once they're all done, the report page shows one combined list of the player's top
   problems across the clips, then each clip with its own analysis below. In the code: table
   `clip_batch` (a "report"), `/reports/[id]`, one "report ready" email per report.
+- **2026-12-27 · Spectated clips are read.** A clip that is spectating from start to end (after the
+  player died) is analysed instead of refused. It is labelled "Spectated view", and kept out of the
+  player's own numbers (the report's top problems and My aim) unless a report holds nothing else.
+  Clips that switch between the player's view and spectating are read as before: only the player's
+  own part. In the engine: `analyse_for_player` reads a second time with the spectator check off.
+- **2026-12-27 · Players report misreads; the owner approves what trains the engine.** On each
+  fight, a player can report what the engine got wrong (the same issue types as the owner's
+  training pages) and say what really happened, or report a fight the engine missed at a moment of
+  the video. Reports go into a bank (`/admin/feedback`). Only reports the owner approves, from
+  players who allow training use, go to training (`FEEDBACK_BANK.md`).
+- **2026-12-27 · Colour on the analysis screens.** The owner found the analysis screen bland, so the
+  three aim phases each have a colour: Placement blue, Acquisition orange, Holding aqua. Green stays
+  the brand colour and means "good" ("what held up", "on the head"). The colours were checked for
+  colour blindness on the dark background, and always come with the phase's name.
 
 ## Carried over from the engine work (the product brief)
 
@@ -53,6 +67,8 @@
 | Reports: up to 20 clips each (`MAX_CLIPS_PER_REPORT`), open to new clips for 24 h; clips upload one at a time from the browser | a cap keeps one drop from spending the month's GPU credit; one at a time means the first clips are read while later ones upload | no cap; several uploads in parallel |
 | At most 3 GPUs at once (`WORKER_MAX_PARALLEL`): the site wakes a GPU only while fewer than 3 are busy, and the 5-minute safety check is told the same | each GPU is billed for starting (~13 s) and idling (60 s); 3 GPUs read a 20-clip report almost as fast as uploading it | one GPU per clip, up to Modal's 10 |
 | "What held up": issues judged in at least 3 fights and found in no more than 1 in 5 | only what the clips show (no generic praise), and not from one or two fights | none shown until the engine's advice layer exists |
+| Misread reports keep their clip's video past 30 days while waiting or approved, only with the opt-in on | the training step needs the video; without consent the usual retention applies | keep only a cut of the reported moment (needs video cutting on the server) |
+| Training consent is checked when points are exported, not only when approved | turning the opt-in off takes a player's reports out straight away | freeze consent at approval |
 | Gap graph: speed in its own panel under the gap | one scale per chart reads more clearly than two lines on two scales | the owner's phase page puts both in one |
 
 ## Open questions for the owner

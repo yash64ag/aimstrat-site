@@ -104,6 +104,8 @@ export const RawClipResult = z
       .optional(),
     fights: z.array(RawFight),
     issues: z.array(RawIssue).optional(),
+    // "own" (the player's own view) or "spectating" (the whole clip is a spectated player's view).
+    view: z.string().optional(),
   })
   .passthrough();
 

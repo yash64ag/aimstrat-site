@@ -116,6 +116,12 @@ many more workers are worth starting now, that is `queued`, but no more than `WO
 claims the next job when it finishes its own, so a report of many clips is read by a few GPUs one
 after another.
 
+### `GET /api/worker/training-points`
+
+The fights players reported as misread that the owner approved for training, from players who
+allow training use right now. For the engine's training step; the format is in
+`FEEDBACK_BANK.md`. Same worker token. Read-only: nothing is marked as used.
+
 ### The wake-up (`WORKER_WAKE_URL`, optional)
 
 The web app POSTs to `WORKER_WAKE_URL` with `Authorization: Bearer <WORKER_WAKE_TOKEN>`:
@@ -154,6 +160,9 @@ envelope around the fights is this:
 - `stub`: `true` only for the stub worker's sample result (shown with a "Test result" label).
 - `fights_not_read`, `analysis` and fields inside moves not listed below (`start_gap_heads`,
   `early`, `mine`, `tracking`): sent by the engine, not read yet.
+- `view`: `"spectating"` when the whole clip was a spectated view (the engine read it with the
+  spectator check off), else `"own"` or left out. The site labels such clips and keeps them out of
+  the player's own numbers. Optional.
 - `on_head_heads`: the engine's "on the head" distance in head widths (`AimRules.on_head_heads`).
   Draws the band on the gap graph. Optional (0.68 if left out).
 - `fights`: every fight, any order (the app sorts them by time). Times are seconds from the

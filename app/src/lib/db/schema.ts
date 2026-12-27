@@ -200,6 +200,45 @@ export const result = pgTable("result", {
   createdAt: created(),
 });
 
+export const FIGHT_REPORT_STATUSES = ["new", "approved", "rejected"] as const;
+export type FightReportStatus = (typeof FIGHT_REPORT_STATUSES)[number];
+
+/**
+ * The feedback bank: a player's report that the engine misread a fight (or missed one), with what
+ * really happened in their words. The owner approves or rejects each; only approved reports from
+ * players who allow training use go to the engine's training (src/lib/feedback.ts).
+ */
+export const fightReport = pgTable(
+  "fight_report",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    clipId: text("clip_id")
+      .notNull()
+      .references(() => clip.id, { onDelete: "cascade" }),
+    // The engine's fight id and its number in the clip; null for "the engine missed a fight here".
+    fightId: text("fight_id"),
+    fightIndex: integer("fight_index"),
+    // The moment: the fight's span, or the video time of a missed fight (from = to).
+    fromS: real("from_s").notNull(),
+    toS: real("to_s").notNull(),
+    kinds: jsonb("kinds").$type<string[]>().notNull(),
+    description: text("description").notNull().default(""),
+    engineVersion: text("engine_version"),
+    // The fight as the engine sent it when it was reported (a later reading may differ).
+    fight: jsonb("fight"),
+    status: text("status").$type<FightReportStatus>().notNull().default("new"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [
+    index("fight_report_status_idx").on(t.status, t.createdAt),
+    index("fight_report_clip_idx").on(t.clipId),
+  ],
+);
+
 export const authSchema = { user, session, account, verification };
 
 export const nowSql = sql`now()`;

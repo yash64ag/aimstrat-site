@@ -1,15 +1,6 @@
 import type { Fight, Landing } from "@/lib/engine/model";
-import { DEGREE_WORD, MOVE_INFO, heads, landingPhrase, outcomeWord, percent, seconds } from "@/lib/engine/words";
-
-function DegreeDots({ degree }: { degree: number }) {
-  return (
-    <span className="inline-flex gap-0.5 align-middle" aria-hidden>
-      {[1, 2, 3].map((d) => (
-        <span key={d} className={`h-1.5 w-1.5 rounded-full ${d <= degree ? "bg-text" : "bg-line"}`} />
-      ))}
-    </span>
-  );
-}
+import { DEGREE_WORD, MOVE_INFO, PHASE_INFO, type Phase, heads, landingPhrase, outcomeWord, percent, seconds } from "@/lib/engine/words";
+import { DegreeDots } from "./bits";
 
 function LandingCell({ l, axis }: { l: Landing | null; axis: "x" | "y" }) {
   if (!l) return <span className="text-text-3">–</span>;
@@ -28,12 +19,23 @@ function LandingCell({ l, axis }: { l: Landing | null; axis: "x" | "y" }) {
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function PhaseBox({ phase, label, value, note }: { phase: Phase; label: string; value: string; note?: string }) {
+  const c = PHASE_INFO[phase].colour;
   return (
-    <div className="rounded-lg border border-line bg-surface px-3 py-2">
-      <div className="text-[11px] text-text-3">{label}</div>
-      <div className="text-base font-semibold">{value}</div>
-      {note && <div className="text-[11px] text-text-3">{note}</div>}
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-2">
+        <span className="h-2 w-2 rounded-full" style={{ background: c }} aria-hidden />
+        {PHASE_INFO[phase].n} · {phase}
+      </div>
+      <div
+        className="relative overflow-hidden rounded-lg border border-line bg-surface px-3 py-2"
+        style={{ backgroundImage: `linear-gradient(180deg, color-mix(in oklab, ${c} 12%, transparent), transparent 80%)` }}
+      >
+        <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: c }} aria-hidden />
+        <div className="text-[11px] text-text-3">{label}</div>
+        <div className="text-base font-semibold tabular">{value}</div>
+        {note && <div className="text-[11px] text-text-3">{note}</div>}
+      </div>
     </div>
   );
 }
@@ -71,34 +73,28 @@ export function FightDetail({ fight }: { fight: Fight }) {
 
       {p && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-text-3">1 · Placement</div>
-            <Stat
-              label="Gap to the head as they appeared"
-              value={heads(p.placementGapHeads)}
-              note={p.byPlacement ? "already on the head" : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-text-3">2 · Acquisition</div>
-            <Stat
-              label="Time to the head"
-              value={seconds(p.acquireSeconds)}
-              note={p.movesToHead != null ? `in ${p.movesToHead} aim move${p.movesToHead === 1 ? "" : "s"}` : undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-text-3">3 · Holding</div>
-            <Stat
-              label="Time on the head after reaching it"
-              value={percent(h?.onShare)}
-              note={
-                h
-                  ? `${seconds(h.seconds)} held · came off ${h.lost ?? 0}× · ${h.corrections ?? 0} correction${h.corrections === 1 ? "" : "s"}`
-                  : undefined
-              }
-            />
-          </div>
+          <PhaseBox
+            phase="Placement"
+            label="Gap to the head as they appeared"
+            value={heads(p.placementGapHeads)}
+            note={p.byPlacement ? "already on the head" : undefined}
+          />
+          <PhaseBox
+            phase="Acquisition"
+            label="Time to the head"
+            value={seconds(p.acquireSeconds)}
+            note={p.movesToHead != null ? `in ${p.movesToHead} aim move${p.movesToHead === 1 ? "" : "s"}` : undefined}
+          />
+          <PhaseBox
+            phase="Holding"
+            label="Time on the head after reaching it"
+            value={percent(h?.onShare)}
+            note={
+              h
+                ? `${seconds(h.seconds)} held · came off ${h.lost ?? 0}× · ${h.corrections ?? 0} correction${h.corrections === 1 ? "" : "s"}`
+                : undefined
+            }
+          />
         </div>
       )}
 

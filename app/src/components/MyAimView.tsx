@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IssueTrend } from "@/components/results/IssueTrend";
+import { PhaseStats } from "@/components/results/PhaseStats";
 import { WorkOn } from "@/components/results/WorkOn";
 import { ReportList, type ReportListItem } from "@/components/reports/ReportList";
 import { Soon } from "@/components/site";
@@ -52,11 +53,12 @@ export function MyAimView({
 
   return (
     <div className="space-y-14">
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Clips analysed" value={String(s.clips)} />
-        <Stat label="Fights read" value={String(s.fights)} />
-        <Stat label="Avg time to the head" value={s.avgTimeToHead != null ? `${s.avgTimeToHead.toFixed(2)} s` : "–"} />
-        <Stat label="Flicks landing on the head" value={s.flicksOnHead != null ? `${Math.round(s.flicksOnHead * 100)}%` : "–"} />
+      <section className="space-y-3">
+        <p className="text-sm text-text-2 tabular">
+          From <b className="text-text">{s.clips}</b> {s.clips === 1 ? "clip" : "clips"} and <b className="text-text">{s.fights}</b>{" "}
+          {s.fights === 1 ? "fight" : "fights"} read.
+        </p>
+        <PhaseStats s={s} />
       </section>
 
       {anyStub && (

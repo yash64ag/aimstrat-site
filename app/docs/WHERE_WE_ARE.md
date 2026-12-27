@@ -24,10 +24,28 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
   - One "report ready" email goes out once everything is finished.
   - Limits: up to 20 clips a report, and at most 3 GPUs at once. Both are server settings
     (`MAX_CLIPS_PER_REPORT`, `WORKER_MAX_PARALLEL`), with no Modal redeploy needed.
-  - Your own look changes for the analysis screen are still to come: send a list or marked-up
-    screenshots.
+- **Spectated clips are read (2026-12-27).** A clip that is spectating from start to end is
+  analysed, labelled "Spectated view", and kept out of the player's own numbers. Needs the engine
+  redeployed on Modal (below). How accurate the engine is on spectated views hasn't been checked.
+- **Report a misread (2026-12-27).** Under each fight: "⚑ Report a misread", with the issue types
+  from the training pages and "what actually happened". Under the timeline: report a missed fight.
+  Reports land in the feedback bank at `/admin/feedback`, where the owner approves or rejects them.
+  Approved reports from players who allow training use can be downloaded as training points. Turning
+  them into engine training is the next piece (`FEEDBACK_BANK.md`).
+- **A more colourful analysis screen (2026-12-27).** Each aim phase has its own colour (Placement
+  blue, Acquisition orange, Holding aqua). The report opens with three phase tiles, and the top
+  problems are cards with a meter showing in how many fights each showed up.
+- **Email and password sign-in is not built.** Sign-in is by emailed link (no password), with
+  Discord ready but not switched on. Adding passwords is possible (Better Auth supports it, about
+  half a day with reset emails); the owner decides.
 
-## Start here: two leftovers (about 10 minutes, free)
+## Start here: redeploy the engine (about 3 minutes, free)
+
+The engine change that reads spectated clips is pushed but not live on Modal yet. On the Mac, in
+`~/aimerai` with `(modal-env)` active: `git pull`, then `modal deploy worker/modal_app.py`. Then
+upload the spectated clip again (C_2 from the test); it should be read and labelled "Spectated view".
+
+## Then: two leftovers (about 10 minutes, free)
 
 Do both together, since both need a Resend key.
 
@@ -50,8 +68,9 @@ Do both together, since both need a Resend key.
 
 ## What we could do next (pick one)
 
-1. **Your look changes to the analysis screen and the new report page.** Send a list, marked-up
-   screenshots, or a site you like.
+1. **Training on approved reports.** Approved points become a queue in the training pages, filled in
+   with the player's choices, for the owner to correct; then a retraining run on Modal.
+   **Cost flag:** GPU time for each run. Worth it once there are enough approved reports.
 2. **Nightly backups (checklist item 3).** Today a dead server disk would lose every account and
    result. Claude: about 2 hours. Owner: about 10 minutes to make a storage bucket.
    - Cloudflare R2 is free up to 10 GB, but it may ask for a card on file. **Cost flag:** check that

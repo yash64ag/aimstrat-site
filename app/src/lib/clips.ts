@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, not, sql } from "drizzle-orm";
 import { config, limits } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { clip, clipBatch, job, result, user, type ClipStatus } from "@/lib/db/schema";
@@ -13,6 +13,7 @@ import { enqueue } from "@/lib/jobs";
 import { ClipError } from "@/lib/errors";
 import { notifyIfReportFinished } from "@/lib/notify";
 import { reportForUpload } from "@/lib/reports";
+import { keptForTraining } from "@/lib/feedback";
 import { parseClipResult } from "@/lib/engine/parse";
 import type { ClipReport } from "@/lib/engine/model";
 import type { CurrentUser } from "@/lib/session";
@@ -274,7 +275,9 @@ export async function allReports(u: CurrentUser) {
 
 /**
  * Privacy clean-up (run daily): deletes videos older than CLIP_RETENTION_DAYS (the analysis
- * stays until the player deletes it), and uploads abandoned for over a day.
+ * stays until the player deletes it), and uploads abandoned for over a day. A video is kept while it
+ * has a misread report waiting for review or approved for training, and only while the player allows
+ * training use (Settings says such clips may be kept longer).
  */
 export async function cleanUp() {
   const db = await getDb();
@@ -283,7 +286,14 @@ export async function cleanUp() {
   const old = await db
     .select()
     .from(clip)
-    .where(and(isNull(clip.videoDeletedAt), lt(clip.createdAt, cutoff), inArray(clip.status, ["done", "failed", "rejected"])));
+    .where(
+      and(
+        isNull(clip.videoDeletedAt),
+        lt(clip.createdAt, cutoff),
+        inArray(clip.status, ["done", "failed", "rejected"]),
+        not(keptForTraining()),
+      ),
+    );
   for (const c of old) {
     await storage.delete(c.storageKey).catch(() => undefined);
     await db.update(clip).set({ videoDeletedAt: new Date() }).where(eq(clip.id, c.id));

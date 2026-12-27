@@ -29,7 +29,8 @@ export default async function MyAimPage() {
     <Page>
       <PageHead label="My aim" title="Your aim, over time" />
       <MyAimView
-        reports={reports}
+        // A clip that is all spectating is someone else's aim: listed, but not counted as the player's.
+        reports={reports.filter((r) => r.report.view !== "spectating")}
         reportsList={reportsList}
         clips={clips.map((c) => ({ id: c.id, name: c.name, status: c.status, when: c.createdAt, href: `/clips/${c.id}` }))}
       />

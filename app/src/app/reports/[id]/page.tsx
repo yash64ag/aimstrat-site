@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Stat } from "@/components/MyAimView";
 import { ClipCard } from "@/components/reports/ClipCard";
 import { reportDate } from "@/components/reports/ReportList";
 import { ReportProgress } from "@/components/reports/ReportProgress";
 import { HeldUp, TopProblems } from "@/components/reports/TopProblems";
+import { PhaseStats } from "@/components/results/PhaseStats";
 import { Page, Soon } from "@/components/site";
 import { ClipError } from "@/lib/errors";
 import { headlineStats } from "@/lib/engine/stats";
 import { combineIssues, issueByClip, strengths } from "@/lib/engine/summary";
+import { reportedFights } from "@/lib/feedback";
+import { getPrefs } from "@/lib/preferences";
 import { reportStatus, reportWithClips } from "@/lib/reports";
 import { requireUser } from "@/lib/session";
 
@@ -28,7 +30,14 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
     if (e instanceof ClipError && e.status === 404) notFound();
     throw e;
   }
-  const analysed = data.clips.filter((c) => c.report).map((c) => ({ clipId: c.id, name: c.name, report: c.report! }));
+  const [prefs, reported] = await Promise.all([getPrefs(user.id), reportedFights(user, data.clips.map((c) => c.id))]);
+  const all = data.clips.filter((c) => c.report).map((c) => ({ clipId: c.id, name: c.name, report: c.report! }));
+  // A clip that is all spectating is someone else's aim: shown below, but not counted as the player's
+  // own, unless every clip is like that (then the report reads the watched players' aim, and says so).
+  const own = all.filter((a) => a.report.view !== "spectating");
+  const spectated = all.length - own.length;
+  const watchedOnly = own.length === 0 && spectated > 0;
+  const analysed = watchedOnly ? all : own;
   const reports = analysed.map((a) => a.report);
   const issues = combineIssues(reports);
   const where = Object.fromEntries(issues.map((i) => [i.code, issueByClip(analysed, i.code)]));
@@ -40,29 +49,52 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
   return (
     <Page>
       <div className="space-y-10">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <Link href="/my-aim" className="text-sm text-text-3 hover:text-text">
-              ← My aim
-            </Link>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">Your aim report</h1>
-            <p className="text-sm text-text-3 tabular">
-              {reportDate(data.createdAt)} · {data.clips.length} {data.clips.length === 1 ? "clip" : "clips"}
-              {s.fights ? ` · ${s.fights} ${s.fights === 1 ? "fight" : "fights"} read` : ""}
-            </p>
+        <header className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="phase-glow absolute inset-0" aria-hidden />
+          <div className="relative flex flex-wrap items-end gap-4 p-5 sm:p-7">
+            <div className="min-w-0 flex-1">
+              <Link href="/my-aim" className="text-sm text-text-2 hover:text-text">
+                ← My aim
+              </Link>
+              <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{watchedOnly ? "Aim report" : "Your aim report"}</h1>
+              <p className="mt-1 text-sm text-text-2 tabular">{reportDate(data.createdAt)}</p>
+              <div className="mt-4 flex flex-wrap gap-2 text-sm tabular">
+                <Pill>
+                  <b>{all.length}</b> of {data.clips.length} {data.clips.length === 1 ? "clip" : "clips"} analysed
+                </Pill>
+                {s.fights > 0 && (
+                  <Pill>
+                    <b>{s.fights}</b> {s.fights === 1 ? "fight" : "fights"} read
+                  </Pill>
+                )}
+                {spectated > 0 && (
+                  <Pill>
+                    <b>{spectated}</b> spectated {spectated === 1 ? "clip" : "clips"}
+                  </Pill>
+                )}
+              </div>
+            </div>
+            {data.open && (
+              <Link href="/upload" className="rounded-lg bg-text px-4 py-2 text-sm font-semibold text-bg hover:opacity-90">
+                Add more clips
+              </Link>
+            )}
           </div>
-          {data.open && (
-            <Link href="/upload" className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:bg-surface-2">
-              Add more clips
-            </Link>
-          )}
-        </div>
+        </header>
 
         {status.pending > 0 && <ReportProgress reportId={data.id} initial={status.clips} />}
 
         {anyStub && (
           <p className="rounded-lg border border-warn/40 bg-surface px-3 py-2 text-sm text-text-2">
             <b className="text-warn">Test results.</b> Some clips got the engine&apos;s sample fight, not a reading of your own video.
+          </p>
+        )}
+
+        {spectated > 0 && (
+          <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-text-2" data-testid="spectated-note">
+            {watchedOnly
+              ? "Every clip here is someone else's view (you were spectating), so this report reads the aim of the players you watched, not yours."
+              : `${spectated} ${spectated === 1 ? "clip is" : "clips are"} someone else's view (you were spectating). ${spectated === 1 ? "It's" : "They're"} shown below, but left out of your numbers and problems.`}
           </p>
         )}
 
@@ -76,16 +108,11 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
           </p>
         ) : (
           <>
-            <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <Stat label="Clips analysed" value={String(s.clips)} />
-              <Stat label="Fights read" value={String(s.fights)} />
-              <Stat label="Avg time to the head" value={s.avgTimeToHead != null ? `${s.avgTimeToHead.toFixed(2)} s` : "–"} />
-              <Stat label="Flicks landing on the head" value={s.flicksOnHead != null ? `${Math.round(s.flicksOnHead * 100)}%` : "–"} />
-            </section>
+            <PhaseStats s={s} />
 
             <section className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div>
-                <h2 className="mb-1 text-2xl font-bold tracking-tight">Your top problems</h2>
+                <h2 className="mb-1 text-2xl font-bold tracking-tight">{watchedOnly ? "Top problems in these clips" : "Your top problems"}</h2>
                 <p className="mb-4 text-sm text-text-3">
                   Across {analysed.length === 1 ? "this clip" : `all ${analysed.length} clips`}, most important first.
                 </p>
@@ -117,6 +144,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
                 key={c.id}
                 startOpen={data.clips.length === 1}
                 clip={{ id: c.id, index: k + 1, name: c.name, status: c.status, durationS: c.durationS, reason: c.reason, report: c.report, videoUrl: c.videoUrl, videoDeleted: c.videoDeleted }}
+                feedback={{ clipId: c.id, trainingOptIn: prefs.trainingOptIn, reported: reported[c.id] ?? [] }}
               />
             ))}
           </div>
@@ -130,4 +158,8 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
       </div>
     </Page>
   );
+}
+
+function Pill({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1 text-text-2 backdrop-blur [&_b]:text-text">{children}</span>;
 }

@@ -88,4 +88,6 @@ export type ClipReport = {
   judged: Issue[];
   /** Whether the engine sent a ranking at all (an empty ranking means "nothing found"). */
   hasRanking: boolean;
+  /** "spectating": the whole clip is someone else's view the player watched, not their own aim. */
+  view: "own" | "spectating";
 };

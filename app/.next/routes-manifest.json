@@ -86,6 +86,14 @@
       "namedRegex": "^/api/clips/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/clips/[id]/reports",
+      "regex": "^/api/clips/([^/]+?)/reports(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/clips/(?<nxtPid>[^/]+?)/reports(?:/)?$"
+    },
+    {
       "page": "/api/reports/[id]",
       "regex": "^/api/reports/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -184,10 +192,22 @@
       "namedRegex": "^/admin(?:/)?$"
     },
     {
+      "page": "/admin/feedback",
+      "regex": "^/admin/feedback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/feedback(?:/)?$"
+    },
+    {
       "page": "/analysis",
       "regex": "^/analysis(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/analysis(?:/)?$"
+    },
+    {
+      "page": "/api/admin/feedback/export",
+      "regex": "^/api/admin/feedback/export(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/feedback/export(?:/)?$"
     },
     {
       "page": "/api/cron/cleanup",
@@ -236,6 +256,12 @@
       "regex": "^/api/worker/queue(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/worker/queue(?:/)?$"
+    },
+    {
+      "page": "/api/worker/training-points",
+      "regex": "^/api/worker/training\\-points(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/worker/training\\-points(?:/)?$"
     },
     {
       "page": "/billing",

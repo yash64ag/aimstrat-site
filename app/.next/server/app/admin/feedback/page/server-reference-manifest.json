@@ -1,0 +1,15 @@
+{
+  "node": {
+    "409a8ffa41dd0989b1b5288107f784563352283c6c": {
+      "workers": {
+        "app/admin/feedback/page": {
+          "moduleId": 18537,
+          "async": true
+        }
+      },
+      "exportedName": "review",
+      "filename": "src/app/admin/feedback/actions.ts"
+    }
+  },
+  "edge": {}
+}

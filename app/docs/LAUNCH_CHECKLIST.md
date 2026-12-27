@@ -46,8 +46,11 @@ product. Each item says what it costs and how much of the owner's time it needs.
 | 17 | Admin page extras | Revenue (from Stripe), add and remove beta testers from the page | Claude ~1 day, easy–medium | None |
 | 18 | Open the beta | `ACCESS_MODE=open`, upload and sign-in rate limits, Cloudflare bot rule, phone and 1 GB clip test | Claude ~1 day, easy–medium. Owner: the switch | **When to open.** How many players at first (a cap or a waitlist) |
 | 19 | Storage growth | Watch the 256 GB disk; if it fills, keep a smaller copy after analysis or shorten retention | Claude ~half a day when needed, easy | Retention (30 days today). Whether to keep a smaller copy |
+| 20 | ~~Report a misread~~ **Done** (2026-12-27) | Players report a misread or missed fight; the owner approves in the feedback bank (`/admin/feedback`); approved points download as JSON (`FEEDBACK_BANK.md`) | Done | None |
+| 21 | Train on approved reports | Approved points into the training pages for correction, then a retraining run on Modal | Claude ~1–2 days in the engine repo, medium. **Cost:** GPU time per run | When there are enough approved reports |
+| 22 | Email and password sign-in | Better Auth's email and password, with a reset email; today sign-in is by emailed link only | Claude ~half a day, easy | Whether to offer passwords at all |
 
-Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 → 18. Items 12–17 and 19 any time.
+Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 → 18. Items 12–17 and 19–22 any time.
 
 ## Details
 

@@ -6,6 +6,8 @@ import { ResultsView } from "@/components/results/ResultsView";
 import { WorkOn } from "@/components/results/WorkOn";
 import { Page, Soon } from "@/components/site";
 import { ClipError, clipStatus, clipWithReport } from "@/lib/clips";
+import { reportedFights } from "@/lib/feedback";
+import { getPrefs } from "@/lib/preferences";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Clip", robots: { index: false } };
@@ -21,6 +23,7 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
     throw e;
   }
   const { clip, report, reportError, videoUrl } = data;
+  const [prefs, reported] = await Promise.all([getPrefs(user.id), reportedFights(user, [clip.id])]);
   const meta = [
     clip.durationS ? `${clip.durationS.toFixed(1)} s` : null,
     clip.width && clip.height ? `${clip.width}×${clip.height}` : null,
@@ -88,7 +91,18 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
           {clip.videoDeletedAt && (
             <p className="text-sm text-text-3">The video was removed after the retention period; the analysis is kept.</p>
           )}
-          <ResultsView report={report} videoUrl={videoUrl} duration={clip.durationS} />
+          {report.view === "spectating" && (
+            <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-text-2" data-testid="spectated-note">
+              This clip is someone else&apos;s view (you were spectating), so this is the aim of the player you watched, not yours. It
+              isn&apos;t counted on My aim.
+            </p>
+          )}
+          <ResultsView
+            report={report}
+            videoUrl={videoUrl}
+            duration={clip.durationS}
+            feedback={{ clipId: clip.id, trainingOptIn: prefs.trainingOptIn, reported: reported[clip.id] ?? [] }}
+          />
           <section className="max-w-3xl">
             <h2 className="mb-3 text-lg font-semibold">What to work on, in this clip</h2>
             <WorkOn issues={report.issues} hasRanking={report.hasRanking} />

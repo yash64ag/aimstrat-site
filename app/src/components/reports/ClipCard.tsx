@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ResultsView } from "@/components/results/ResultsView";
 import { WorkOn } from "@/components/results/WorkOn";
+import type { FeedbackSetup } from "@/components/results/MisreadReport";
 import type { ClipReport } from "@/lib/engine/model";
+import { ISSUE_INFO, PHASE_INFO } from "@/lib/engine/words";
 
 export type CardClip = {
   id: string;
@@ -27,7 +29,7 @@ const STATUS: Record<string, string> = {
 };
 
 /** One clip in a report: a summary line, and its full analysis when opened. */
-export function ClipCard({ clip: c, startOpen = false }: { clip: CardClip; startOpen?: boolean }) {
+export function ClipCard({ clip: c, startOpen = false, feedback }: { clip: CardClip; startOpen?: boolean; feedback?: FeedbackSetup }) {
   const [open, setOpen] = useState(startOpen);
   const r = c.report;
 
@@ -45,6 +47,8 @@ export function ClipCard({ clip: c, startOpen = false }: { clip: CardClip; start
   }, [c.id, r]);
 
   const top = r?.issues[0];
+  const topColour = top && ISSUE_INFO[top.code] ? PHASE_INFO[ISSUE_INFO[top.code].phase].colour : null;
+  const watched = r?.view === "spectating";
   return (
     <section id={`clip-${c.id}`} className="scroll-mt-20 overflow-hidden rounded-xl border border-line bg-surface" data-testid="report-clip">
       <button
@@ -54,14 +58,35 @@ export function ClipCard({ clip: c, startOpen = false }: { clip: CardClip; start
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left enabled:hover:bg-surface-2"
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold tabular">{c.index}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 text-sm font-semibold tabular">{c.index}</span>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-medium">{c.name}</div>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium">{c.name}</span>
+            {watched && (
+              <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-text-2" data-testid="spectated-badge">
+                Spectated view
+              </span>
+            )}
+          </div>
           <div className="text-xs text-text-3 tabular">
             {[c.durationS ? `${c.durationS.toFixed(1)} s` : null, r ? `${r.fights.length} ${r.fights.length === 1 ? "fight" : "fights"} read` : null]
               .filter(Boolean)
               .join(" · ")}
-            {r && (top ? <> · Top problem: <span className="text-text-2">{top.name}</span></> : r.hasRanking ? " · No problem found" : "")}
+            {r &&
+              (top ? (
+                <>
+                  {" "}
+                  · Top problem:{" "}
+                  <span className="inline-flex items-center gap-1 text-text-2">
+                    {topColour && <span className="h-1.5 w-1.5 rounded-full" style={{ background: topColour }} aria-hidden />}
+                    {top.name}
+                  </span>
+                </>
+              ) : r.hasRanking ? (
+                " · No problem found"
+              ) : (
+                ""
+              ))}
           </div>
         </div>
         {r ? (
@@ -82,7 +107,12 @@ export function ClipCard({ clip: c, startOpen = false }: { clip: CardClip; start
             </p>
           )}
           {c.videoDeleted && <p className="text-sm text-text-3">The video was removed after the retention period; the analysis is kept.</p>}
-          <ResultsView report={r} videoUrl={c.videoUrl} duration={c.durationS} />
+          {watched && (
+            <p className="text-sm text-text-2">
+              This clip is someone else&apos;s view (you were spectating), so this is the aim of the player you watched, not yours.
+            </p>
+          )}
+          <ResultsView report={r} videoUrl={c.videoUrl} duration={c.durationS} feedback={feedback} />
           <div className="max-w-3xl">
             <h3 className="mb-3 font-semibold">What to work on, in this clip</h3>
             <WorkOn issues={r.issues} hasRanking={r.hasRanking} />

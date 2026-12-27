@@ -73,6 +73,12 @@ describe("engine output", () => {
     expect(c3y.score).toBeCloseTo(0.5 * 1.5);
   });
 
+  it("reads whether a clip is the player's own view or a spectated one", () => {
+    expect(parseClipResult(SAMPLE_RESULT).view).toBe("own");
+    expect(parseClipResult({ ...(SAMPLE_RESULT as Record<string, unknown>), view: "spectating" }).view).toBe("spectating");
+    expect(parseClipResult({ ...(SAMPLE_RESULT as Record<string, unknown>), view: "something new" }).view).toBe("own");
+  });
+
   it("finds what held up across a report, and which clips a problem showed up in", () => {
     const clipA = parseClipResult({
       ...(SAMPLE_RESULT as Record<string, unknown>),

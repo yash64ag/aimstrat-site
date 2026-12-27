@@ -135,5 +135,6 @@ export function parseClipResult(json: unknown): ClipReport {
     issues,
     judged,
     hasRanking: raw.issues !== undefined,
+    view: raw.view === "spectating" ? "spectating" : "own",
   };
 }

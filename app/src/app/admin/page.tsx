@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import fs from "node:fs";
 import { sql } from "drizzle-orm";
 import { Page, PageHead, PreviewBanner, Soon } from "@/components/site";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { clip, job, user } from "@/lib/db/schema";
+import { bankCounts } from "@/lib/feedback";
 import { type Check, health, recentErrors, workerSummary } from "@/lib/monitor";
 import { currentUser } from "@/lib/session";
 
@@ -133,6 +135,27 @@ async function Monitoring() {
   );
 }
 
+async function FeedbackCard() {
+  const c = await bankCounts();
+  return (
+    <Link
+      href="/admin/feedback"
+      className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-5 hover:bg-surface-2"
+      data-testid="admin-feedback-link"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold">Feedback bank</div>
+        <p className="text-sm text-text-3">
+          Fights players reported as misread. {c.approved} approved for training · {c.rejected} rejected.
+        </p>
+      </div>
+      <span className={`text-sm font-semibold ${c.new ? "text-accent" : "text-text-2"}`}>
+        {c.new ? `${c.new} to review →` : "Nothing to review →"}
+      </span>
+    </Link>
+  );
+}
+
 /** The owner's page: users, clips, the queue, disk space. Example numbers for anyone else. */
 export default async function AdminPage() {
   const me = await currentUser();
@@ -150,6 +173,7 @@ export default async function AdminPage() {
         <Stat label="Free disk space" value={real && n.freeGb != null ? `${n.freeGb.toFixed(0)} GB` : "XX GB"} note={`Uploads pause below ${config.MIN_FREE_DISK_GB} GB`} />
         <Stat label="GPU spend this month" value="$XX" note="Modal isn't connected yet" />
       </div>
+      {real && <FeedbackCard />}
       {real && <Monitoring />}
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface p-5">
