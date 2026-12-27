@@ -19,6 +19,21 @@ export function mayEnter(email: string | null | undefined): boolean {
   return config.ALLOWED_EMAILS.includes(e) || config.ADMIN_EMAILS.includes(e);
 }
 
+/**
+ * Why a new account may not be made, or null when it may. Two rules: the address must be let in
+ * (`mayEnter`), and it must be verified. Email links prove the address; Discord says whether the
+ * player verified the email on their Discord account. Without that rule, anyone could put an
+ * invited player's address on a Discord account without verifying it and sign in as them.
+ */
+export function newAccountProblem(u: { email?: string | null; emailVerified?: boolean | null }): {
+  code: "NOT_INVITED" | "EMAIL_NOT_VERIFIED";
+  message: string;
+} | null {
+  if (!mayEnter(u.email)) return { code: "NOT_INVITED", message: "AimStrat isn't open yet." };
+  if (!u.emailVerified) return { code: "EMAIL_NOT_VERIFIED", message: "That email address isn't verified." };
+  return null;
+}
+
 /** Clips a user may upload this calendar month (Infinity for admins and while closed). */
 export function monthlyClipLimit(email: string): number {
   if (isAdminEmail(email) || config.ACCESS_MODE === "closed") return Infinity;

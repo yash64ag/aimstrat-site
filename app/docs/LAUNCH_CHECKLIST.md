@@ -56,9 +56,14 @@ Suggested order: 1–2 → 3–4 → 5–6 → 7 → 8 (your call) → 9–11 �
 
 ### 1. Sign-in (first; about 30 min of owner time, free)
 
-1. **Discord sign-in (owner).** Create an application at discord.com/developers, add the redirect
-   `https://aimstrat.app/api/auth/callback/discord`, then put `DISCORD_CLIENT_ID` and
-   `DISCORD_CLIENT_SECRET` in `/etc/aimstrat/app.env` on the server and restart `aimstrat-web`.
+1. **Discord sign-in (owner).** Create an application at discord.com/developers (New Application,
+   then OAuth2), add the redirect `https://aimstrat.app/api/auth/callback/discord`, copy the Client
+   ID and reset and copy the Client Secret. Put `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in
+   `/etc/aimstrat/app.env` on the server and restart `aimstrat-web`. No bot, no Discord review, free.
+   - The site asks Discord only for the name and email (`identify email`).
+   - Signing in with Discord joins the account that has the same email, if Discord has verified that
+     email. A Discord account with another email is a new account, so it's refused while closed unless
+     that email is on `ALLOWED_EMAILS`. A new account needs a verified email on Discord.
 2. **Email sign-in (owner).** A Resend account (free: 3,000 emails a month, 100 a day). Add
    aimstrat.app as a domain there and put the DNS records it gives into Cloudflare (this also makes the
    emails less likely to land in spam). Then set `EMAIL_DRIVER=resend`, `RESEND_API_KEY` and

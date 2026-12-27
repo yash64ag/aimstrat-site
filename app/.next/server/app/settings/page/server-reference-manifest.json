@@ -1,6 +1,6 @@
 {
   "node": {
-    "403fd14f158008817be5e606845cc74831df5aaa2e": {
+    "403ec6231345aae78c4fb68247f0e4c686a6f4a7cb": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -10,7 +10,7 @@
       "exportedName": "savePreferences",
       "filename": "src/app/settings/actions.ts"
     },
-    "40b9dbd80fe29574263cc9a660aeeda0fad2347829": {
+    "40ab8ef4db6f026b44c7455814249f913ca51cb875": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,

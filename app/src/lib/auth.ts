@@ -7,7 +7,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { config } from "@/lib/config";
 import { getDbSync } from "@/lib/db";
 import { authSchema } from "@/lib/db/schema";
-import { mayEnter } from "@/lib/access";
+import { mayEnter, newAccountProblem } from "@/lib/access";
 import { sendEmail, signInEmail } from "@/lib/email";
 
 const discord =
@@ -27,9 +27,11 @@ function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // No account for anyone who may not get in (everyone but the allow-list while closed).
+          // No account for anyone who may not get in (everyone but the allow-list while closed), nor
+          // for an unverified address. The code comes back to the sign-in page as ?error=<code>.
           before: async (user) => {
-            if (!mayEnter(user.email)) throw new APIError("FORBIDDEN", { message: "AimStrat isn't open yet." });
+            const problem = newAccountProblem(user);
+            if (problem) throw new APIError("FORBIDDEN", problem);
             return { data: user };
           },
         },

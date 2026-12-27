@@ -20,7 +20,7 @@ yet (`docs/DEPLOY.md`).
 
 1. **Landing page** (`/`): what AimStrat is, how it reads aim, a real example fight with the gap
    graph, the ground rules, the clip guide, an honest beta note.
-2. **Sign in** (`/sign-in`): an emailed link, no password. Closed: only `ALLOWED_EMAILS`.
+2. **Sign in** (`/sign-in`): an emailed link, no password, or Discord (once its ID and secret are set). Closed: only `ALLOWED_EMAILS`.
 3. **Upload** (`/app`): drag a clip in. It goes straight to storage in parts; if the connection
    drops, choosing the same file again continues where it stopped. Checked in the browser before
    uploading and again on the server from the file's own header (MP4/MOV, 720p+, 25 fps+, 5–90 s,

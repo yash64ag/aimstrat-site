@@ -45,7 +45,7 @@ export function SignInForm({ discord, email: emailOn, devOutbox }: { discord: bo
         type="button"
         onClick={() =>
           discord
-            ? authClient.signIn.social({ provider: "discord", callbackURL: "/my-aim" })
+            ? authClient.signIn.social({ provider: "discord", callbackURL: "/my-aim", errorCallbackURL: "/sign-in?via=discord" })
             : setNote("Discord sign-in opens soon.")
         }
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#5865F2] px-4 py-3 font-bold text-white"

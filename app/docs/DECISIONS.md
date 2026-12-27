@@ -69,6 +69,7 @@
 | "What held up": issues judged in at least 3 fights and found in no more than 1 in 5 | only what the clips show (no generic praise), and not from one or two fights | none shown until the engine's advice layer exists |
 | Misread reports keep their clip's video past 30 days while waiting or approved, only with the opt-in on | the training step needs the video; without consent the usual retention applies | keep only a cut of the reported moment (needs video cutting on the server) |
 | Training consent is checked when points are exported, not only when approved | turning the opt-in off takes a player's reports out straight away | freeze consent at approval |
+| A new account needs a verified email (email links prove it; Discord says whether it's verified) | otherwise anyone could put an invited player's address on a Discord account and sign in as them | trust Discord's email as given |
 | Gap graph: speed in its own panel under the gap | one scale per chart reads more clearly than two lines on two scales | the owner's phase page puts both in one |
 
 ## Open questions for the owner

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { config } from "@/lib/config";
 import { getPrefs } from "@/lib/preferences";
-import { currentUser } from "@/lib/session";
+import { currentUser, hasDiscord } from "@/lib/session";
 import { removeAccount, savePreferences } from "./actions";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Settings", robots: { index: false } 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await currentUser();
   const prefs = user ? await getPrefs(user.id) : { trainingOptIn: false, emailWhenDone: true };
+  const discord = user ? await hasDiscord(user.id) : false;
   const { delete: del } = await searchParams;
   const off = !user;
   return (
@@ -42,8 +43,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </form>
 
         <section className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="font-semibold">Connected account</h2>
-          <p className="mt-1 text-sm text-text-2">{user ? user.email : "Discord"} · used to sign in</p>
+          <h2 className="font-semibold">Signing in</h2>
+          <p className="mt-1 text-sm text-text-2" data-testid="sign-in-methods">
+            {user ? (
+              <>
+                Email link to {user.email}
+                {discord ? " · Discord (linked)" : ""}
+              </>
+            ) : (
+              "Email link or Discord"
+            )}
+          </p>
         </section>
 
         <section className="rounded-xl border border-line bg-surface p-5">

@@ -2,7 +2,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { account } from "@/lib/db/schema";
 import { isAdminEmail, mayEnter } from "@/lib/access";
 
 export type CurrentUser = { id: string; email: string; name: string; isAdmin: boolean };
@@ -31,4 +33,11 @@ export async function requireUser(): Promise<CurrentUser> {
 /** The signed-in user in a route handler, or null (answer 401). */
 export async function userFromRequest(req: Request): Promise<CurrentUser | null> {
   return fromHeaders(req.headers);
+}
+
+/** Whether a Discord account is linked to this user (it is when they signed in with Discord). */
+export async function hasDiscord(userId: string): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db.select({ provider: account.providerId }).from(account).where(eq(account.userId, userId));
+  return rows.some((r) => r.provider === "discord");
 }

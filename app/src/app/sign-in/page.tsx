@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { config, emailSignInWorks, isProduction } from "@/lib/config";
 import { discordEnabled } from "@/lib/auth";
+import { signInProblem } from "@/lib/sign-in-problems";
 import { currentUser } from "@/lib/session";
 import { SignInForm } from "./SignInForm";
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   if (await currentUser()) redirect("/my-aim");
-  const { error } = await searchParams;
+  const { error, via } = await searchParams;
+  const problem = signInProblem(via, error);
   const closed = config.ACCESS_MODE === "closed";
   return (
     <>
@@ -22,9 +24,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
             ? "AimStrat is in closed beta. Only invited players can sign in for now."
             : "No password needed. New here? Signing in creates your account."}
         </p>
-        {error && (
-          <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-danger" role="alert">
-            That sign-in link has expired or was already used. Ask for a new one.
+        {problem && (
+          <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-danger" role="alert" data-testid="sign-in-problem">
+            {problem}
           </p>
         )}
         <SignInForm

@@ -77,9 +77,9 @@ Do both together, since both need a Resend key.
      before choosing it; there are other free places to keep backups.
    - Decision: back up only accounts and results, or the clip videos too?
 3. **Discord sign-in (item 1).** The Discord button only says "opens soon" today. Owner: about
-   10 minutes. Make an app at discord.com/developers with the redirect
-   `https://aimstrat.app/api/auth/callback/discord`, then put `DISCORD_CLIENT_ID` and
-   `DISCORD_CLIENT_SECRET` in `/etc/aimstrat/app.env` and restart. Claude: nothing, it's built.
+   10 minutes; exact steps in `LAUNCH_CHECKLIST.md` item 1. Claude: done (2026-12-27: clear messages
+   when a Discord sign-in is refused, a verified Discord email required for new accounts, and Settings
+   shows when Discord is linked). Use a Discord account whose email is the one on `ALLOWED_EMAILS`.
 4. **Engine checks.**
    - Time a few more clips to choose the preferred GPU.
    - Compare fp16 against fp32: fp16 is faster but hasn't been compared yet.
