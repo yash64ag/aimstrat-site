@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ContactLine, LegalPage, type LegalSection } from "@/components/LegalPage";
 import { config } from "@/lib/config";
 import { operatorName } from "@/lib/legal";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: "Privacy" };
  * (src/lib/db/schema.ts), who processes it, how long it is kept (CLIP_RETENTION_DAYS,
  * BACKUP_KEEP_DAYS), and the training opt-in. Update LEGAL_UPDATED (src/lib/legal.ts) with any change.
  */
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  await connection(); // built per visit: the wording follows the server's settings, not the build machine's
   const days = config.CLIP_RETENTION_DAYS;
   const sections: LegalSection[] = [
     [

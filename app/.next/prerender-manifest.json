@@ -86,34 +86,6 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/contact": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 21201,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/contact",
-      "dataRoute": "/contact.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/forgot-password": {
       "routeType": "page",
       "response": "complete",
@@ -173,69 +145,13 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
-    },
-    "/privacy": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 35748,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/privacy",
-      "dataRoute": "/privacy.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
-    "/terms": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 29282,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/terms",
-      "dataRoute": "/terms.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "0eab6d68e7883c89b449b0ba35a53e60",
-    "previewModeSigningKey": "385a558b37f4885af7e6c049818315cc7ff4577e6f72714762f660ece47ea498",
-    "previewModeEncryptionKey": "bac255c9170c871880d543914a98034d05ff3c5e1df5e57b8a70d03bf503f561"
+    "previewModeId": "07525742eb13b76aa3233819481bf7e1",
+    "previewModeSigningKey": "f6c6981c2652cabedc588ffaba4bed16cb02fb9cbe5ed4751aaea4d26e925ac0",
+    "previewModeEncryptionKey": "54a717a4c74b0a82aa010a9536f1d663eaeff9d4d3f8c721d92e658bc3cac073"
   }
 }

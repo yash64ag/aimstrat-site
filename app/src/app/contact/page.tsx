@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Page, PageHead, Soon } from "@/components/site";
 import { contactEmail } from "@/lib/legal";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Contact" };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  await connection(); // built per visit: the wording follows the server's settings, not the build machine's
   return (
     <Page>
       <PageHead label="Help" title="Contact">

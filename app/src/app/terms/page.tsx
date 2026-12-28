@@ -4,6 +4,7 @@ import { ContactLine, LegalPage, type LegalSection } from "@/components/LegalPag
 import { config } from "@/lib/config";
 import { checkoutOpen } from "@/lib/stripe";
 import { operatorName } from "@/lib/legal";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Terms" };
 
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: "Terms" };
  * and the governing law come from settings (OPERATOR_NAME, CONTACT_EMAIL, MIN_AGE, GOVERNING_LAW).
  * Paid plans get their own section once checkout is open (PAID_PLANS and Stripe set). A lawyer's look is wise.
  */
-export default function TermsPage() {
+export default async function TermsPage() {
+  await connection(); // built per visit: the wording follows the server's settings, not the build machine's
   const we = operatorName === "AimStrat" ? "AimStrat" : `${operatorName}, who runs AimStrat`;
   const sections: LegalSection[] = [
     [

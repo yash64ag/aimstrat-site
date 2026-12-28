@@ -1,6 +1,6 @@
 var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/auth/[...all]/route.js")
 R.c("server/chunks/[root-of-the-server]__1sg7qcm3zr1ee._.js")
-R.c("server/chunks/[root-of-the-server]__17jzs4wps669h._.js")
+R.c("server/chunks/[root-of-the-server]__1a4osw6879sgx._.js")
 R.c("server/chunks/[root-of-the-server]__02_2sm-ocfxhk._.js")
 R.c("server/chunks/node_modules_@better-auth_1-v3e_9w5ux2r._.js")
 R.c("server/chunks/node_modules_next_dist_182yaz9b1ql64._.js")

@@ -1,7 +1,7 @@
 var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/health/route.js")
 R.c("server/chunks/[root-of-the-server]__08-0ujs2b1j39._.js")
 R.c("server/chunks/_0cpruov2k868y._.js")
-R.c("server/chunks/[root-of-the-server]__142e4bdfo-j1r._.js")
+R.c("server/chunks/[root-of-the-server]__0d6p7hsichjcz._.js")
 R.c("server/chunks/_1y5_49ip8l9oe._.js")
 R.c("server/chunks/node_modules_next_1_14bcs2pb4w8._.js")
 R.c("server/chunks/node_modules_@better-auth_0zj8hktur3rio._.js")
