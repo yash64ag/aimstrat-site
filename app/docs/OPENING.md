@@ -63,6 +63,9 @@ tried against a real Stripe account. How it works:
 - **Products and prices:** made in Stripe from the settings above, so there's nothing to type into Stripe by hand.
 - **The webhook:** tells the app when a plan starts, renews, has a failed payment (the plan stays on while Stripe retries the card), is cancelled (it stays on until the end of the paid period) or ends.
 - **Manage billing:** this button on Billing opens Stripe's customer portal: card, invoices, switch between Pro and Elite or monthly and yearly, cancel.
+  A bigger plan starts at once and the difference for the rest of the period is charged at once, so
+  the next bill is just the new price. A smaller plan, or yearly to monthly, starts when the paid
+  period ends (no credit, nothing to refund). The site sets this up in Stripe itself.
 - **Already paying:** someone who already pays and picks another plan is sent to the portal, never to a second checkout.
 
 ### Managed Payments: who sells, and who handles tax
@@ -210,7 +213,11 @@ Someone under 18 has to add a parent or guardian, who becomes responsible for it
     - Repeat step 6 outside the sandbox: a live webhook with the same address and events, and a new
       signing secret.
     - Replace both lines in `app.env` and restart (step 7).
-    - The test subscriptions don't carry over.
+    - The test subscriptions don't carry over. The site notices a payment record from the sandbox the
+      first time it's used (Get a plan or Manage billing), clears it and starts afresh, so your own
+      account goes back to Free (as owner, everything stays open to you anyway).
+    - You can delete the sandbox's webhook destination: once `app.env` has the live signing secret,
+      the site refuses the sandbox's events anyway.
     - From then on, a real card is charged. The money goes to your Stripe balance, then to your bank on
       the payout schedule. Stripe's first payout can take longer while it gets to know the account.
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { planInfo, subscriptionFor, type SubscriptionInfo } from "@/lib/plans";
 import { currentUser } from "@/lib/session";
-import { checkoutOpen, stripeConfigured } from "@/lib/stripe";
+import { checkoutOpen, stripeConfigured, SWITCH_NOTE } from "@/lib/stripe";
 import { clipCount, dayAndMonth, usageFor } from "@/lib/usage";
 
 export const metadata: Metadata = { title: "Billing", robots: { index: false } };
@@ -78,7 +78,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           <div className="font-semibold">Card, invoices, switching plan and cancelling</div>
           <p className="mt-1 text-text-2">
             {paying
-              ? "All in Manage billing, on Stripe's secure page. Cancelling keeps your plan until the end of the period you've paid for."
+              ? `All in Manage billing, on Stripe's secure page. ${SWITCH_NOTE} Cancelling keeps your plan until the end of the period you've paid for.`
               : "Once you pay for a plan, Manage billing appears here. Payments are taken by Stripe: AimStrat never sees your card number."}
           </p>
         </div>

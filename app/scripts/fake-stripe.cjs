@@ -68,6 +68,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, pr);
     }
     if (req.method === 'POST' && p === '/v1/products') {
+      if (db.products[form.id]) return send(res, 400, { error: { type: 'invalid_request_error', code: 'resource_already_exists', message: 'Product already exists.' } });
       db.products[form.id] = { id: form.id, object: 'product', name: form.name, tax_code: form.tax_code };
       return send(res, 200, db.products[form.id]);
     }
@@ -90,7 +91,8 @@ http.createServer(async (req, res) => {
     }
     if (p === '/v1/billing_portal/configurations') {
       if (req.method === 'GET') return send(res, 200, list(db.portals, p));
-      const c = { id: id('bpc'), object: 'billing_portal.configuration', active: true, metadata: { aimstrat_prices: form['metadata[aimstrat_prices]'] } };
+      const metadata = Object.fromEntries(Object.entries(form).filter(([k]) => k.startsWith('metadata[')).map(([k, v]) => [k.slice(9, -1), v]));
+      const c = { id: id('bpc'), object: 'billing_portal.configuration', active: true, metadata, form };
       db.portals.push(c);
       return send(res, 200, c);
     }

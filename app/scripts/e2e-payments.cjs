@@ -72,6 +72,12 @@ const PW = 'paying-player-1';
   await p.getByTestId('manage-billing').click();
   await p.waitForURL((u) => u.href.startsWith(FAKE + '/portal/'));
   log('ok: Manage billing opens the portal');
+  {
+    const st = await (await fetch(FAKE + '/test/state')).json();
+    const f = st.portals.at(-1).form;
+    must(f['features[subscription_update][proration_behavior]'] === 'always_invoice', 'switching to a bigger plan is charged at once, not added to the next bill');
+    must(f['features[subscription_update][schedule_at_period_end][conditions][0][type]'] === 'decreasing_item_amount', 'a smaller plan starts when the paid period ends');
+  }
 
   // Cancel in the portal: Pro stays to the end of the period. Then the period ends.
   await fetch(FAKE + '/test/cancel/last', { method: 'POST' });

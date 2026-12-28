@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactLine, LegalPage, type LegalSection } from "@/components/LegalPage";
 import { config } from "@/lib/config";
-import { checkoutOpen } from "@/lib/stripe";
+import { checkoutOpen, SWITCH_NOTE } from "@/lib/stripe";
 import { operatorName } from "@/lib/legal";
 import { connection } from "next/server";
 
@@ -95,7 +95,7 @@ export default async function TermsPage() {
               </p>
               <p>
                 You can cancel at any time from Billing. Your plan stays on until the end of the period you&apos;ve paid for, and you
-                won&apos;t be charged again. A price change on our plans page doesn&apos;t change what you pay: you keep the price you
+                won&apos;t be charged again. {SWITCH_NOTE} A price change on our plans page doesn&apos;t change what you pay: you keep the price you
                 subscribed at.
               </p>
               <p>

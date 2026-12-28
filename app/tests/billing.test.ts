@@ -18,7 +18,16 @@ const now = () => Math.floor(Date.now() / 1000);
 
 /** Stripe subscriptions the fake knows, by id. */
 const subs = new Map<string, Stripe.Subscription>();
-const calls: { checkout: Stripe.Checkout.SessionCreateParams[]; taxCodes: Record<string, string> } = { checkout: [], taxCodes: {} };
+const calls: {
+  checkout: Stripe.Checkout.SessionCreateParams[];
+  taxCodes: Record<string, string | null>; // products Stripe has, with their tax category
+  productCreates: string[];
+  portalConfigs: Stripe.BillingPortal.ConfigurationCreateParams[];
+} = { checkout: [], taxCodes: {}, productCreates: [], portalConfigs: [] };
+
+const stripeError = (code: string, message: string, param?: string) =>
+  new Stripe.errors.StripeInvalidRequestError({ type: "invalid_request_error", code, message, param, statusCode: code === "resource_missing" ? 404 : 400 });
+const tick = () => new Promise((r) => setTimeout(r, 5));
 
 function fakeSub(id: string, userId: string | null, plan: "pro" | "elite", over: Partial<Stripe.Subscription> = {}): Stripe.Subscription {
   const s = {
@@ -39,21 +48,42 @@ function fakeSub(id: string, userId: string | null, plan: "pro" | "elite", over:
 const fake = {
   webhooks: real.webhooks,
   prices: { list: async () => ({ data: [{ id: "price_found" }] }) },
+  // Like Stripe: a product made twice is refused, and answers take a moment (so calls overlap).
   products: {
-    retrieve: async (id: string) => ({ id, tax_code: calls.taxCodes[id] ?? null }),
+    retrieve: async (id: string) => {
+      await tick();
+      if (!(id in calls.taxCodes)) throw stripeError("resource_missing", `No such product: '${id}'`, "id");
+      return { id, tax_code: calls.taxCodes[id] };
+    },
+    create: async (p: { id: string; tax_code: string }) => {
+      await tick();
+      if (p.id in calls.taxCodes) throw stripeError("resource_already_exists", "Product already exists.");
+      calls.productCreates.push(p.id);
+      calls.taxCodes[p.id] = p.tax_code;
+      return { id: p.id };
+    },
     update: async (id: string, p: { tax_code: string }) => void (calls.taxCodes[id] = p.tax_code),
   },
   checkout: {
     sessions: {
       create: async (p: Stripe.Checkout.SessionCreateParams) => {
+        if (p.customer === "cus_gone") throw stripeError("resource_missing", "No such customer: 'cus_gone'", "customer");
         calls.checkout.push(p);
         return { url: "https://checkout.example/session" };
       },
     },
   },
   billingPortal: {
-    configurations: { list: async () => ({ data: [] }), create: async () => ({ id: "bpc_1" }) },
-    sessions: { create: async () => ({ url: "https://portal.example/session" }) },
+    configurations: {
+      list: async () => ({ data: [] }),
+      create: async (p: Stripe.BillingPortal.ConfigurationCreateParams) => (calls.portalConfigs.push(p), { id: "bpc_1" }),
+    },
+    sessions: {
+      create: async (p: { customer: string }) => {
+        if (p.customer === "cus_gone") throw stripeError("resource_missing", "No such customer: 'cus_gone'", "customer");
+        return { url: "https://portal.example/session" };
+      },
+    },
   },
   subscriptions: { retrieve: async (id: string) => subs.get(id) },
 } as unknown as Stripe;
@@ -71,7 +101,7 @@ beforeEach(async () => {
   Object.assign(config, { PAID_PLANS: true, STRIPE_SECRET_KEY: "sk_test_fake", STRIPE_WEBHOOK_SECRET: "whsec_test", ACCESS_MODE: "open" });
   setStripeClientForTests(fake);
   subs.clear();
-  calls.checkout = [];
+  Object.assign(calls, { checkout: [], taxCodes: { aimstrat_pro: null }, productCreates: [], portalConfigs: [] }); // Pro exists, without a tax category
   const db = await getDb();
   await db.delete(subscription);
   await db.execute(sql`delete from ${user} where ${user.id} like 'bill%'`);
@@ -198,6 +228,43 @@ describe("Stripe's webhook", () => {
     expect(await planFor(u.id)).toBe("pro");
     expect(await handleStripeEvent(event("customer.subscription.deleted", subs.get("sub_new")!))).toBe("ignored");
     expect(await planFor(u.id)).toBe("pro");
+  });
+
+  it("switching plan: a bigger plan is charged now, a smaller one waits for the period to end", async () => {
+    const u = await newUser("bill10");
+    await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_10", "bill10", "pro")));
+    await portalUrl(u.id);
+    const update = calls.portalConfigs[0].features.subscription_update!;
+    expect(update.proration_behavior).toBe("always_invoice");
+    expect(update.schedule_at_period_end?.conditions?.map((c) => c.type)).toEqual(["decreasing_item_amount", "shortening_interval"]);
+    expect(calls.portalConfigs[0].metadata?.aimstrat_portal).toMatch(/^v2:/); // a new set-up, not the old one with the old rules
+  });
+
+  it("makes each product once even when the portal asks for every price at the same time", async () => {
+    const u = await newUser("bill11");
+    await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_11", "bill11", "pro")));
+    await portalUrl(u.id); // was: "Product already exists" from the Elite product made twice at once
+    expect(calls.productCreates).toEqual(["aimstrat_elite"]);
+    expect(calls.taxCodes).toEqual({ aimstrat_pro: "txcd_10103000", aimstrat_elite: "txcd_10103000" });
+  });
+
+  it("clears a payment record Stripe doesn't know (e.g. from test mode) and starts afresh", async () => {
+    const db = await getDb();
+    const paid = await newUser("bill12");
+    await db.insert(subscription).values({ userId: paid.id, plan: "elite", status: "canceled", source: "stripe", providerCustomerId: "cus_gone", providerSubscriptionId: "sub_gone" });
+    await expect(portalUrl(paid.id)).rejects.toThrow("no longer uses");
+    expect(await planFor(paid.id)).toBe("free");
+
+    await db.insert(subscription).values({ userId: paid.id, plan: "elite", status: "active", source: "stripe", providerCustomerId: "cus_gone" });
+    expect(await checkoutUrl(paid, "pro", "monthly")).toBe("https://checkout.example/session"); // not the portal
+    expect(calls.checkout.at(-1)).toMatchObject({ customer_email: paid.email });
+
+    const granted = await newUser("bill13");
+    await db.insert(subscription).values({ userId: granted.id, plan: "pro", status: "active", source: "granted", providerCustomerId: "cus_gone" });
+    expect(await checkoutUrl(granted, "elite", "monthly")).toBe("https://checkout.example/session");
+    expect(calls.checkout.at(-1)).toMatchObject({ customer_email: granted.email });
+    const [row] = await db.select().from(subscription).where(eq(subscription.userId, granted.id));
+    expect(row).toMatchObject({ plan: "pro", source: "granted", providerCustomerId: null }); // the owner's grant stays
   });
 
   it("opens the portal even while a plan has no price yet", async () => {

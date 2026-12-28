@@ -2,7 +2,7 @@ import Link from "next/link";
 import { config } from "@/lib/config";
 import { PlanCards } from "./PlanCards";
 import { planFor, plans } from "@/lib/plans";
-import { CHECKOUT_NOTE, checkoutOpen } from "@/lib/stripe";
+import { CHECKOUT_NOTE, checkoutOpen, SWITCH_NOTE } from "@/lib/stripe";
 import { currentUser } from "@/lib/session";
 
 export function Tile({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
@@ -96,6 +96,7 @@ export const BILLING_FAQ: [string, React.ReactNode][] = [
     ? ([
         ["How do I pay?", "By card at checkout. AimStrat never sees your card number."],
         ["Can I cancel anytime?", "Yes, from Billing. You keep your plan until the end of the period you paid for, and you won't be charged again."],
+        ["Can I switch plan?", `Yes, from Billing. ${SWITCH_NOTE}`],
         ["Can I get a refund?", "No: payments aren't refunded, except where the law where you live requires it. The Free plan is there to try AimStrat on your own clips first."],
         ["Is there a free trial?", "The Free plan is the trial: 3 clips a month, every fight read in full, for as long as you like."],
       ] as [string, React.ReactNode][])

@@ -107,8 +107,11 @@ billing, and My aim held back on Free once checkout is open. Next up:
 
 1. **Decided later the same day:** sell as yourself, no trial, no refunds ("except where the law
    requires"), AimStrat and support@aimstrat.app on the legal pages. Only `GOVERNING_LAW` is left.
-2. ~~Publish~~ **Published 2026-12-28** (web 22f8106, deploy cb4b56a): password accounts, profile,
-   plans, Stripe. Still closed; paid plans show but can't be bought until the Stripe keys and
+2. ~~Publish~~ **Published 2026-12-28** (web 22f8106, then 779f0c7): password accounts, profile,
+   plans, Stripe. The owner's first sandbox checkout failed because Stripe Managed Payments (on by
+   default) refuses a note on its page; fixed, and Managed Payments is now on by the owner's choice
+   (Stripe sells through Link and handles sales tax). Terms, Privacy and Contact now render per visit,
+   so server settings reach them. Still closed; paid plans show but can't be bought until the Stripe keys and
    `PAID_PLANS=true` are set. The legal pages now show support@aimstrat.app, so its forwarding
    (`OPENING.md`, Payments, step 2) should be set up soon.
 3. **The owner's Stripe setup** (`OPENING.md`, Payments, steps 1–12 with links): support@aimstrat.app

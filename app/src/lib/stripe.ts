@@ -54,6 +54,9 @@ export function stripe(): Stripe {
 /** Tests: use a fake client (or null to go back to the real one). */
 export function setStripeClientForTests(c: Stripe | null) {
   client = c;
+  priceIds.clear();
+  productsReady.clear();
+  portalConfig = null;
 }
 
 const PLAN_NAMES: Record<PlanId, string> = { free: "Free", pro: "AimStrat Pro", elite: "AimStrat Elite" };
@@ -75,32 +78,53 @@ export function lookupKey(plan: PlanId, period: Period): string {
   return `aimstrat_${plan}_${period}_${config.PRICE_CURRENCY.toLowerCase()}_${cents(priceSetting(plan, period))}`;
 }
 
-const priceIds = new Map<string, string>();
-const productsReady = new Set<string>();
+const priceIds = new Map<string, Promise<string>>();
+const productsReady = new Map<string, Promise<string>>();
+
+/** Shares one call among everyone asking at once (and keeps its answer), so nothing is made twice. */
+function shared(cache: Map<string, Promise<string>>, key: string, make: () => Promise<string>): Promise<string> {
+  let p = cache.get(key);
+  if (!p) {
+    p = make();
+    cache.set(key, p);
+    p.catch(() => cache.delete(key)); // a failure is tried afresh next time
+  }
+  return p;
+}
+
+const isCode = (err: unknown, code: string) => err instanceof Stripe.errors.StripeError && err.code === code;
 
 /** The plan's product in Stripe, made if missing, with AimStrat's tax category set. */
-async function ensureProduct(plan: PlanId): Promise<string> {
+function ensureProduct(plan: PlanId): Promise<string> {
   const productId = `aimstrat_${plan}`;
-  if (productsReady.has(productId)) return productId;
-  const s = stripe();
-  try {
-    const product = await s.products.retrieve(productId);
+  return shared(productsReady, productId, async () => {
+    const s = stripe();
+    let product: Stripe.Product | null = null;
+    try {
+      product = await s.products.retrieve(productId);
+    } catch (err) {
+      if (!isCode(err, "resource_missing")) throw err;
+    }
+    if (!product) {
+      try {
+        await s.products.create({ id: productId, name: PLAN_NAMES[plan], tax_code: TAX_CODE, metadata: { plan } });
+        return productId;
+      } catch (err) {
+        if (!isCode(err, "resource_already_exists")) throw err; // made meanwhile elsewhere: fine
+        product = await s.products.retrieve(productId);
+      }
+    }
     const code = typeof product.tax_code === "string" ? product.tax_code : product.tax_code?.id;
     if (code !== TAX_CODE) await s.products.update(productId, { tax_code: TAX_CODE });
-  } catch (err) {
-    if (!(err instanceof Stripe.errors.StripeInvalidRequestError) || err.statusCode !== 404) throw err;
-    await s.products.create({ id: productId, name: PLAN_NAMES[plan], tax_code: TAX_CODE, metadata: { plan } });
-  }
-  productsReady.add(productId);
-  return productId;
+    return productId;
+  });
 }
 
 /** The Stripe price for a plan and period at today's setting, made in Stripe if it isn't there yet. */
 export async function priceFor(plan: PlanId, period: Period): Promise<string> {
   if (!PAID_PLAN_IDS.includes(plan)) throw new BillingError("Pick Pro or Elite.");
   const key = lookupKey(plan, period);
-  const known = priceIds.get(key);
-  if (known) return known;
+  return shared(priceIds, key, async () => {
   const s = stripe();
   const productId = await ensureProduct(plan);
   const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
@@ -117,9 +141,13 @@ export async function priceFor(plan: PlanId, period: Period): Promise<string> {
     });
     id = created.id;
   }
-  priceIds.set(key, id);
   return id;
+  });
 }
+
+/** How switching plan is billed (the portal's rules in portalConfigId). */
+export const SWITCH_NOTE =
+  "Moving to a bigger plan starts straight away: you pay the difference for the rest of the current period, then the new price. Moving to a smaller plan, or from yearly to monthly, starts when the period you've paid for ends.";
 
 /** What a player agrees to by paying, said beside the buttons and (without Managed Payments) on Stripe's page. */
 export const CHECKOUT_NOTE =
@@ -132,10 +160,24 @@ export async function checkoutUrl(u: { id: string; email: string }, plan: PlanId
   const [current] = await db.select().from(subscription).where(eq(subscription.userId, u.id));
   if (current?.source === "stripe" && ["active", "canceled", "past_due"].includes(current.status)) {
     // Already paying: switching plan happens in the portal, so nobody pays twice.
-    return portalUrl(u.id);
+    try {
+      return await portalUrl(u.id);
+    } catch (err) {
+      if (!(err instanceof StaleStripeRecord)) throw err; // a record Stripe doesn't know: start afresh below
+    }
   }
   const price = await priceFor(plan, period);
-  const customer = current?.providerCustomerId ?? undefined;
+  const [now] = await db.select().from(subscription).where(eq(subscription.userId, u.id));
+  try {
+    return await newCheckout(u, plan, price, now?.providerCustomerId ?? undefined);
+  } catch (err) {
+    if (!now?.providerCustomerId || !missingCustomer(err)) throw err;
+    await forgetStripeRecord(u.id);
+    return newCheckout(u, plan, price, undefined);
+  }
+}
+
+async function newCheckout(u: { id: string; email: string }, plan: PlanId, price: string, customer: string | undefined): Promise<string> {
   const managed = config.STRIPE_MANAGED_PAYMENTS;
   const session = await stripe().checkout.sessions.create({
     // Said on every request, so the Stripe account's default can't change who sells.
@@ -165,6 +207,7 @@ export async function checkoutUrl(u: { id: string; email: string }, plan: PlanId
 }
 
 let portalConfig: { key: string; id: string } | null = null;
+const PORTAL_RULES = "v2";
 
 /** A portal set up for AimStrat: card, invoices, cancel at the end of the period, switch plan. */
 async function portalConfigId(): Promise<string> {
@@ -177,11 +220,12 @@ async function portalConfigId(): Promise<string> {
       })),
     )
   ).filter((p) => p.ids.length);
-  const key = prices.flatMap((p) => p.ids).join(",");
+  // Names the set-up: the prices, and the version of its rules (bump it when the features change).
+  const key = `${PORTAL_RULES}:${prices.flatMap((p) => p.ids).join(",")}`;
   if (portalConfig?.key === key) return portalConfig.id;
   const s = stripe();
   const existing = await s.billingPortal.configurations.list({ active: true, limit: 100 });
-  let id = existing.data.find((c) => c.metadata?.aimstrat_prices === key)?.id;
+  let id = existing.data.find((c) => c.metadata?.aimstrat_portal === key)?.id;
   if (!id) {
     const created = await s.billingPortal.configurations.create({
       business_profile: { headline: "AimStrat: manage your plan", privacy_policy_url: `${config.APP_URL}/privacy`, terms_of_service_url: `${config.APP_URL}/terms` },
@@ -193,12 +237,16 @@ async function portalConfigId(): Promise<string> {
         subscription_update: {
           enabled: true,
           default_allowed_updates: ["price"],
-          proration_behavior: "create_prorations",
+          // A bigger plan starts now and the difference for the rest of the period is charged now,
+          // so the next bill is just the new plan's price. A smaller plan (or a shorter period)
+          // starts when the paid period ends: no credit to carry, nothing to refund.
+          proration_behavior: "always_invoice",
+          schedule_at_period_end: { conditions: [{ type: "decreasing_item_amount" }, { type: "shortening_interval" }] },
           products: prices.map((p) => ({ product: `aimstrat_${p.plan}`, prices: p.ids })),
         },
       },
       default_return_url: `${config.APP_URL}/billing`,
-      metadata: { aimstrat_prices: key },
+      metadata: { aimstrat_portal: key },
     });
     id = created.id;
   }
@@ -212,12 +260,36 @@ export async function portalUrl(userId: string): Promise<string> {
   const db = await getDb();
   const [row] = await db.select().from(subscription).where(eq(subscription.userId, userId));
   if (!row?.providerCustomerId) throw new BillingError("There's no payment on this account yet.", 404);
-  const session = await stripe().billingPortal.sessions.create({
-    customer: row.providerCustomerId,
-    configuration: await portalConfigId(),
-    return_url: `${config.APP_URL}/billing`,
-  });
-  return session.url;
+  const configuration = await portalConfigId();
+  try {
+    const session = await stripe().billingPortal.sessions.create({ customer: row.providerCustomerId, configuration, return_url: `${config.APP_URL}/billing` });
+    return session.url;
+  } catch (err) {
+    if (!missingCustomer(err)) throw err;
+    await forgetStripeRecord(userId);
+    throw new StaleStripeRecord();
+  }
+}
+
+/** Stripe doesn't know the customer we saved: e.g. it was made in test mode and the site now uses live keys. */
+function missingCustomer(err: unknown): boolean {
+  return isCode(err, "resource_missing") && ((err as Stripe.errors.StripeError).param === "customer" || /no such customer/i.test((err as Error).message));
+}
+
+class StaleStripeRecord extends BillingError {
+  constructor() {
+    super("Your earlier payment record was from a Stripe account this site no longer uses (such as test mode), so it's been cleared. Pick a plan to start again.", 409);
+  }
+}
+
+/** Drops what we saved from a Stripe account the site no longer uses; a plan the owner granted stays. */
+async function forgetStripeRecord(userId: string) {
+  const db = await getDb();
+  const [row] = await db.select().from(subscription).where(eq(subscription.userId, userId));
+  if (!row) return;
+  if (row.source === "stripe") await db.delete(subscription).where(eq(subscription.userId, userId));
+  else await db.update(subscription).set({ providerCustomerId: null, providerSubscriptionId: null }).where(eq(subscription.userId, userId));
+  console.warn(`billing: cleared a Stripe record Stripe doesn't know (user ${userId})`);
 }
 
 /** Stripe's status as the app's: active, canceled (still on until the period ends), past_due, ended. */
