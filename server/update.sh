@@ -30,22 +30,27 @@ caddy_site() {
 
 units() {
   local changed=no u
-  for u in aimstrat-web.service aimstrat-update.service aimstrat-update.timer aimstrat-cleanup.service aimstrat-cleanup.timer; do
+  for u in aimstrat-web.service aimstrat-update.service aimstrat-update.timer aimstrat-cleanup.service aimstrat-cleanup.timer aimstrat-backup.service aimstrat-backup.timer; do
     cmp -s "$SITE/server/$u" "/etc/systemd/system/$u" || { install -m 644 "$SITE/server/$u" "/etc/systemd/system/$u"; changed=yes; }
   done
   [ "$changed" = yes ] && systemctl daemon-reload
+  systemctl enable --now aimstrat-cleanup.timer aimstrat-backup.timer >/dev/null 2>&1 || true
   echo "$changed"
 }
 
 main() {
   ensure_import
   git -C "$SITE" fetch -q --depth 1 origin main
-  if [ "$(git -C "$SITE" rev-parse HEAD)" = "$(git -C "$SITE" rev-parse origin/main)" ] && [ "${1:-}" != --force ]; then exit 0; fi
+  if [ "$(git -C "$SITE" rev-parse HEAD)" = "$(git -C "$SITE" rev-parse origin/main)" ] && [ "${1:-}" != --force ]; then
+    # Nothing new to publish; still install units a newer updater added (e.g. the backup timer).
+    [ "$(units)" = yes ] && echo "$(date -Is) installed new AimStrat units"
+    exit 0
+  fi
   git -C "$SITE" reset -q --hard origin/main
   chmod -R a+rX "$SITE"
   caddy_site
   units >/dev/null
-  systemctl enable --now aimstrat-web.service aimstrat-cleanup.timer >/dev/null 2>&1 || true
+  systemctl enable --now aimstrat-web.service >/dev/null 2>&1 || true
   systemctl restart aimstrat-web.service
   # Keep this updater itself current (takes effect on the next run).
   cmp -s "$SITE/server/update.sh" /usr/local/bin/aimstrat-update || install -m 755 "$SITE/server/update.sh" /usr/local/bin/aimstrat-update

@@ -204,10 +204,34 @@
       "namedRegex": "^/analysis(?:/)?$"
     },
     {
+      "page": "/api/account/password",
+      "regex": "^/api/account/password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/account/password(?:/)?$"
+    },
+    {
       "page": "/api/admin/feedback/export",
       "regex": "^/api/admin/feedback/export(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/admin/feedback/export(?:/)?$"
+    },
+    {
+      "page": "/api/billing/checkout",
+      "regex": "^/api/billing/checkout(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/billing/checkout(?:/)?$"
+    },
+    {
+      "page": "/api/billing/portal",
+      "regex": "^/api/billing/portal(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/billing/portal(?:/)?$"
+    },
+    {
+      "page": "/api/cron/backup",
+      "regex": "^/api/cron/backup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/cron/backup(?:/)?$"
     },
     {
       "page": "/api/cron/cleanup",
@@ -238,6 +262,12 @@
       "regex": "^/api/storage/part(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/storage/part(?:/)?$"
+    },
+    {
+      "page": "/api/stripe/webhook",
+      "regex": "^/api/stripe/webhook(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/stripe/webhook(?:/)?$"
     },
     {
       "page": "/api/uploads",
@@ -282,6 +312,12 @@
       "namedRegex": "^/dev/outbox(?:/)?$"
     },
     {
+      "page": "/forgot-password",
+      "regex": "^/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forgot\\-password(?:/)?$"
+    },
+    {
       "page": "/icon.svg",
       "regex": "^/icon\\.svg(?:/)?$",
       "routeKeys": {},
@@ -306,6 +342,18 @@
       "namedRegex": "^/privacy(?:/)?$"
     },
     {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
+      "page": "/reset-password",
+      "regex": "^/reset\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/reset\\-password(?:/)?$"
+    },
+    {
       "page": "/settings",
       "regex": "^/settings(?:/)?$",
       "routeKeys": {},
@@ -316,6 +364,12 @@
       "regex": "^/sign\\-in(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/sign\\-in(?:/)?$"
+    },
+    {
+      "page": "/sign-up",
+      "regex": "^/sign\\-up(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/sign\\-up(?:/)?$"
     },
     {
       "page": "/terms",

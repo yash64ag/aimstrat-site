@@ -38,11 +38,57 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32).default(DEV_SECRET),
 
   // Who may get in. "closed": only ALLOWED_EMAILS can sign in (nobody can sign up).
-  // "open": anyone can sign up and upload, up to MONTHLY_CLIP_LIMIT clips a month.
+  // "open": anyone can sign up and upload, up to their plan's clips a month (Free: MONTHLY_CLIP_LIMIT).
   ACCESS_MODE: z.enum(["closed", "open"]).default("closed"),
   ALLOWED_EMAILS: list,
   ADMIN_EMAILS: list,
-  MONTHLY_CLIP_LIMIT: z.coerce.number().int().positive().default(5),
+  MONTHLY_CLIP_LIMIT: z.coerce.number().int().positive().default(3),
+
+  // Limits once open (docs/OPENING.md). They protect the owner's costs and the free services the
+  // site uses. Admins are never blocked by them (their clips still count toward the site's budget).
+  // Clips analysed per calendar month for players on the Free plan, across the whole site; 0 = no
+  // budget. Paying players aren't counted or stopped. Cost flag: each clip is about 1 cent of GPU
+  // time, and Modal's free credit is $1 a month.
+  MONTHLY_SITE_CLIP_BUDGET: z.coerce.number().int().nonnegative().default(80),
+  // New accounts stop being made past this many (0 = no cap); existing players keep signing in, and
+  // addresses on ALLOWED_EMAILS or ADMIN_EMAILS can always join.
+  MAX_ACCOUNTS: z.coerce.number().int().nonnegative().default(0),
+  // Emails the email service sends a day (Resend's free plan: 100). "Report ready" emails stop when
+  // fewer than EMAIL_RESERVED_FOR_SIGN_IN are left, so account emails (sign-in links, confirmations, resets) keep working.
+  EMAIL_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(100),
+  EMAIL_RESERVED_FOR_SIGN_IN: z.coerce.number().int().nonnegative().default(30),
+  // Sign-in emails (links, verification, password reset) per address per hour.
+  AUTH_EMAILS_PER_HOUR: z.coerce.number().int().positive().default(5),
+  // Plans (src/lib/plans.ts, decisions in docs/LAUNCH_CHECKLIST.md). MONTHLY_CLIP_LIMIT is the Free plan's.
+  PRO_CLIPS_PER_MONTH: z.coerce.number().int().positive().default(100),
+  ELITE_CLIPS_PER_MONTH: z.coerce.number().int().positive().default(200),
+  // Prices as shown, e.g. "9.99" (empty shows "price coming soon"). Decided by the owner on 2026-12-27.
+  // Stripe follows them: a new price is made there when one changes; current subscribers keep theirs.
+  PRICE_CURRENCY: z.string().default("USD"),
+  PRICE_PRO_MONTHLY: z.string().default("9.99"),
+  PRICE_PRO_YEARLY: z.string().default("89.99"),
+  PRICE_ELITE_MONTHLY: z.string().default("19.99"),
+  PRICE_ELITE_YEARLY: z.string().default("159"),
+  // Checkout is connected (Stripe set up, below): the "Get Pro" buttons take payment. Off until then.
+  PAID_PLANS: bool.default(false),
+  // Stripe (docs/OPENING.md, "Payments"). The secret key (sk_test_… while testing, sk_live_… for real)
+  // and the webhook's signing secret (whsec_…). Prices and products are made in Stripe from the prices
+  // above, so there's nothing to set up there by hand. Cost flag: Stripe takes a fee from each payment.
+  STRIPE_SECRET_KEY: z.string().default(""),
+  STRIPE_WEBHOOK_SECRET: z.string().default(""),
+  // Stripe Tax works out and adds sales tax or VAT at checkout (turn it on in Stripe first; cost flag:
+  // Stripe charges for it). Collecting tax doesn't file it: registering and filing stay the owner's job.
+  STRIPE_AUTOMATIC_TAX: bool.default(false),
+  // Tests only: send Stripe requests to a fake Stripe server, e.g. http://localhost:12111.
+  STRIPE_API_BASE: z.string().default(""),
+
+  // Shown on the Terms and Privacy pages: who runs AimStrat, how to reach them, the minimum age.
+  // The owner's choice (2026-12-27): the pages name AimStrat and its support address.
+  OPERATOR_NAME: z.string().default("AimStrat"),
+  CONTACT_EMAIL: z.string().default("support@aimstrat.app"),
+  MIN_AGE: z.coerce.number().int().min(13).default(13),
+  // The country whose law the Terms follow (e.g. "the United States, State of California"); empty leaves that line out.
+  GOVERNING_LAW: z.string().default(""),
 
   // Optional "Sign in with Discord".
   DISCORD_CLIENT_ID: z.string().default(""),
@@ -92,6 +138,16 @@ const schema = z.object({
   // Monitoring warns the owner when free disk drops below this (default: MIN_FREE_DISK_GB + 25), before uploads pause.
   ALERT_FREE_DISK_GB: z.coerce.number().nonnegative().optional(),
   CRON_SECRET: z.string().default("dev-cron-secret"),
+
+  // Nightly copies of the embedded database (accounts, analyses, reports; not the videos), kept this
+  // many days in LOCAL_DATA_DIR/backups (docs/OPENING.md). BACKUP_S3_* (optional) also sends each copy
+  // off the server to any S3-compatible bucket.
+  BACKUP_KEEP_DAYS: z.coerce.number().int().positive().default(14),
+  BACKUP_S3_ENDPOINT: z.string().default(""),
+  BACKUP_S3_REGION: z.string().default("auto"),
+  BACKUP_S3_BUCKET: z.string().default(""),
+  BACKUP_S3_ACCESS_KEY_ID: z.string().default(""),
+  BACKUP_S3_SECRET_ACCESS_KEY: z.string().default(""),
 });
 
 export type Config = z.infer<typeof schema>;

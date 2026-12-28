@@ -35,9 +35,14 @@ export async function userFromRequest(req: Request): Promise<CurrentUser | null>
   return fromHeaders(req.headers);
 }
 
+/** How this user can sign in besides an email link: a password, Discord. */
+export async function signInMethods(userId: string): Promise<{ password: boolean; discord: boolean }> {
+  const db = await getDb();
+  const rows = await db.select({ provider: account.providerId, password: account.password }).from(account).where(eq(account.userId, userId));
+  return { password: rows.some((r) => r.provider === "credential" && r.password), discord: rows.some((r) => r.provider === "discord") };
+}
+
 /** Whether a Discord account is linked to this user (it is when they signed in with Discord). */
 export async function hasDiscord(userId: string): Promise<boolean> {
-  const db = await getDb();
-  const rows = await db.select({ provider: account.providerId }).from(account).where(eq(account.userId, userId));
-  return rows.some((r) => r.provider === "discord");
+  return (await signInMethods(userId)).discord;
 }

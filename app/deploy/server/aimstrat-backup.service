@@ -1,0 +1,7 @@
+[Unit]
+Description=AimStrat nightly database backup (to /srv/aimstrat/data/backups, and off the server if set up)
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/aimstrat/app.env
+ExecStart=/bin/sh -c 'curl -fsS -m 600 -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3200/api/cron/backup'

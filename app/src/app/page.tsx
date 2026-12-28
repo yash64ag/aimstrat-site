@@ -123,7 +123,7 @@ export default function Home() {
         </Section>
 
         {/* Pricing */}
-        <Section id="pricing" label="Upgrade plan" title="Pick your plan">
+        <Section id="pricing" label="Plans" title="Start free. Upgrade for more clips.">
           <Plans />
           <Link href="/pricing" className="mt-6 inline-block font-semibold text-accent">
             Compare plans in detail →
@@ -135,12 +135,12 @@ export default function Home() {
           <Faq />
         </Section>
 
-        {/* Beta */}
-        <Section label="Beta" title="Still in tuning">
+        {/* Honest about accuracy */}
+        <Section label="Accuracy" title="Getting better every month">
           <div className="grid gap-4 md:grid-cols-2">
             <Tile title="It misses some moves">
               Right now the engine finds about 3 in 4 of the aim moves a person marks on the same clip. It&apos;s
-              improving.
+              improving, and you can report any fight it misread.
             </Tile>
             <Tile title="Your clips stay yours">
               Private. Deleted on request. Videos removed after {config.CLIP_RETENTION_DAYS} days. Never used for

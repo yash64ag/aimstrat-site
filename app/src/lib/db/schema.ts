@@ -239,6 +239,48 @@ export const fightReport = pgTable(
   ],
 );
 
+/**
+ * A player's plan (src/lib/plans.ts). No row means the Free plan. A paid plan comes from the
+ * payment provider once checkout is connected, or is granted by the owner on /admin.
+ */
+export const subscription = pgTable("subscription", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  plan: text("plan").notNull(), // "pro" | "elite"
+  // active: in use. canceled: runs until periodEnd. past_due: payment failed (still in use until periodEnd).
+  status: text("status").notNull().default("active"),
+  source: text("source").notNull(), // "granted" (by the owner) or the payment provider's name
+  // When the paid period ends (null: no end, e.g. granted without a date).
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  providerCustomerId: text("provider_customer_id"),
+  providerSubscriptionId: text("provider_subscription_id"),
+  note: text("note"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** What a player tells AimStrat about themselves (/profile). Every field is optional. */
+export const profile = pgTable("profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  riotId: text("riot_id"), // e.g. "Name#TAG"
+  region: text("region"),
+  rank: text("rank"),
+  peakRank: text("peak_rank"),
+  role: text("role"),
+  mainAgents: text("main_agents"), // comma-separated
+  goal: text("goal"),
+  updatedAt: updated(),
+});
+
+/** Emails sent per day (UTC), so the site stays inside the email service's daily allowance. */
+export const emailDay = pgTable("email_day", {
+  day: text("day").primaryKey(), // YYYY-MM-DD
+  sent: integer("sent").notNull().default(0),
+});
+
 export const authSchema = { user, session, account, verification };
 
 export const nowSql = sql`now()`;

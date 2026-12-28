@@ -5,7 +5,7 @@
 //
 // Needs: Playwright with Chromium (npm i -D playwright && npx playwright install chromium), ffmpeg,
 // Python 3, and the dev server started with the owner allowed and a matching APP_URL:
-//   APP_URL=http://localhost:3100 ALLOWED_EMAILS=owner@example.com npx next dev -p 3100
+//   APP_URL=http://localhost:3100 ADMIN_EMAILS=owner@example.com npx next dev -p 3100
 //   node scripts/e2e-flow.cjs
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -35,6 +35,7 @@ const log = (...a) => console.log('•', ...a);
   // 1. closed: a stranger gets no link
   await p.goto(BASE + '/sign-in');
   log('sign-in page ->', new URL(p.url()).pathname);
+  await p.getByText('Email me a sign-in link instead').click();
   await p.fill('#email', 'stranger@example.com');
   await p.click('button[type=submit]');
   await p.getByText('Check your inbox').waitFor();
@@ -43,6 +44,7 @@ const log = (...a) => console.log('•', ...a);
 
   // 2. the owner signs in
   await p.goto(BASE + '/sign-in');
+  await p.getByText('Email me a sign-in link instead').click();
   await p.fill('#email', 'owner@example.com');
   await p.click('button[type=submit]');
   await p.getByText('Check your inbox').waitFor();
@@ -116,7 +118,7 @@ const log = (...a) => console.log('•', ...a);
   await p.getByRole('button', { name: 'Delete clip' }).click();
   await p.waitForURL(BASE + '/my-aim');
   log('after delete, clips listed:', await p.locator('a[href^="/clips/"]').count());
-  log('storage objects left:', fs.readdirSync(process.env.REPO + '/.data/storage/objects', { recursive: true }).filter(f => f.endsWith('.mp4')).length);
+  log('storage objects left:', fs.readdirSync(path.resolve(process.env.REPO, process.env.LOCAL_DATA_DIR || '.data', 'storage/objects'), { recursive: true }).filter(f => f.endsWith('.mp4')).length);
 
   // 8. several clips at once, one more right after, and a folder: one report
   await p.goto(BASE + '/upload');

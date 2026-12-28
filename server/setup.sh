@@ -94,13 +94,13 @@ ENV
 
   say "adding AimStrat to Caddy and starting it"
   install -m 755 "$SITE/server/update.sh" /usr/local/bin/aimstrat-update
-  for u in aimstrat-web.service aimstrat-update.service aimstrat-update.timer aimstrat-cleanup.service aimstrat-cleanup.timer; do
+  for u in aimstrat-web.service aimstrat-update.service aimstrat-update.timer aimstrat-cleanup.service aimstrat-cleanup.timer aimstrat-backup.service aimstrat-backup.timer; do
     install -m 644 "$SITE/server/$u" "/etc/systemd/system/$u"
   done
   systemctl daemon-reload
   [ -f "$CF.before-aimstrat" ] || cp -p "$CF" "$CF.before-aimstrat"
   /usr/local/bin/aimstrat-update --force
-  systemctl enable --now aimstrat-update.timer aimstrat-cleanup.timer >/dev/null
+  systemctl enable --now aimstrat-update.timer aimstrat-cleanup.timer aimstrat-backup.timer >/dev/null
 
   say "checks"
   local i

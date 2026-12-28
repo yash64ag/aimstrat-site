@@ -31,7 +31,7 @@ export async function notifyIfReportFinished(clipId: string): Promise<void> {
     if (c.status !== "done" || who.wants === false) return;
     const [r] = await db.select({ data: result.data }).from(result).where(eq(result.clipId, clipId));
     const fights = Array.isArray((r?.data as { fights?: unknown[] } | undefined)?.fights) ? (r!.data as { fights: unknown[] }).fights.length : 0;
-    await sendEmail({ ...analysisDoneEmail(c.name, `${config.APP_URL}/clips/${clipId}`, fights), to: who.email });
+    await sendEmail({ ...analysisDoneEmail(c.name, `${config.APP_URL}/clips/${clipId}`, fights), to: who.email }, "notice");
     return;
   }
 
@@ -46,5 +46,5 @@ export async function notifyIfReportFinished(clipId: string): Promise<void> {
     .where(and(eq(clipBatch.id, c.batchId), lt(clipBatch.notifiedClips, finished)))
     .returning({ id: clipBatch.id });
   if (!claimed.length || analysed === 0 || who.wants === false) return;
-  await sendEmail({ ...reportReadyEmail(finished, analysed, `${config.APP_URL}/reports/${c.batchId}`), to: who.email });
+  await sendEmail({ ...reportReadyEmail(finished, analysed, `${config.APP_URL}/reports/${c.batchId}`), to: who.email }, "notice");
 }

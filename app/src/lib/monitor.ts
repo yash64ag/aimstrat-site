@@ -82,6 +82,29 @@ function readCleanup(dir: string): CleanupState {
 }
 
 /** Called by the clean-up route after it finished. */
+export type BackupState = { lastRun?: string; file?: string; bytes?: number; offServer?: string; recent: boolean };
+
+/** The last nightly backup, if any (shown on /admin); recent = within the last 36 hours. */
+export function lastBackup(): BackupState {
+  try {
+    const dir = monitorDir();
+    if (!dir) return { recent: false };
+    const s = JSON.parse(fs.readFileSync(path.join(dir, "backup.json"), "utf8")) as Omit<BackupState, "recent">;
+    return { ...s, recent: s.lastRun ? Date.now() - Date.parse(s.lastRun) < 36 * 3600e3 : false };
+  } catch {
+    return { recent: false };
+  }
+}
+
+export function backupRan(r: { file: string; bytes: number; offServer: string }): void {
+  try {
+    const dir = monitorDir();
+    if (dir) fs.writeFileSync(path.join(dir, "backup.json"), JSON.stringify({ lastRun: new Date().toISOString(), file: r.file, bytes: r.bytes, offServer: r.offServer }));
+  } catch {
+    /* see recordError */
+  }
+}
+
 export function cleanupRan(): void {
   try {
     const dir = monitorDir();

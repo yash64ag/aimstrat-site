@@ -47,5 +47,7 @@ Server files and commands: `deploy/server/README.md`.
 
 - One server: fine for the closed beta and a good while after. When the userbase outgrows it, the same
   app moves to a managed Postgres (`DATABASE_URL`) and R2 (`STORAGE_DRIVER=s3`) with no code change.
-- Back up `/srv/aimstrat/data` (database and clips).
+- The database is copied every night to `/srv/aimstrat/data/backups` (14 days kept; restore with
+  `server/restore.sh`). A copy off the server is optional (`docs/OPENING.md`). Clip videos aren't
+  backed up: they're deleted after 30 days anyway.
 - Cloudflare's free plan allows 100 MB per request; uploads go in 8 MB parts, so this is not a limit.

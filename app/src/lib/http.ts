@@ -14,7 +14,7 @@ export function problem(message: string, status: number): Response {
 }
 
 /** Mutating requests must come from the app's own pages (cookies are SameSite too). */
-function sameOrigin(req: Request): boolean {
+export function sameOrigin(req: Request): boolean {
   if (req.method === "GET" || req.method === "HEAD") return true;
   const origin = req.headers.get("origin");
   return !origin || origin === new URL(config.APP_URL).origin;

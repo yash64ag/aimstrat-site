@@ -1,0 +1,222 @@
+import Stripe from "stripe";
+import { eq, sql } from "drizzle-orm";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "@/lib/config";
+import { getDb } from "@/lib/db";
+import { subscription, user } from "@/lib/db/schema";
+import { myAimUnlocked } from "@/lib/features";
+import { grantPlan, planFor, plans } from "@/lib/plans";
+import { appStatus, checkoutUrl, handleStripeEvent, lookupKey, portalUrl, setStripeClientForTests, verifyWebhook } from "@/lib/stripe";
+
+vi.spyOn(console, "log").mockImplementation(() => undefined);
+vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+const saved = { ...config };
+const real = new Stripe("sk_test_fake");
+const DAY = 86400;
+const now = () => Math.floor(Date.now() / 1000);
+
+/** Stripe subscriptions the fake knows, by id. */
+const subs = new Map<string, Stripe.Subscription>();
+const calls: { checkout: Stripe.Checkout.SessionCreateParams[] } = { checkout: [] };
+
+function fakeSub(id: string, userId: string | null, plan: "pro" | "elite", over: Partial<Stripe.Subscription> = {}): Stripe.Subscription {
+  const s = {
+    id,
+    object: "subscription",
+    customer: `cus_${userId ?? "x"}`,
+    status: "active",
+    cancel_at_period_end: false,
+    cancel_at: null,
+    metadata: userId ? { userId, plan } : {},
+    items: { data: [{ current_period_end: now() + 30 * DAY, price: { id: `price_${plan}`, lookup_key: `aimstrat_${plan}_monthly_usd_999`, metadata: { plan } } }] },
+    ...over,
+  } as unknown as Stripe.Subscription;
+  subs.set(id, s);
+  return s;
+}
+
+const fake = {
+  webhooks: real.webhooks,
+  prices: { list: async () => ({ data: [{ id: "price_found" }] }) },
+  checkout: {
+    sessions: {
+      create: async (p: Stripe.Checkout.SessionCreateParams) => {
+        calls.checkout.push(p);
+        return { url: "https://checkout.example/session" };
+      },
+    },
+  },
+  billingPortal: {
+    configurations: { list: async () => ({ data: [] }), create: async () => ({ id: "bpc_1" }) },
+    sessions: { create: async () => ({ url: "https://portal.example/session" }) },
+  },
+  subscriptions: { retrieve: async (id: string) => subs.get(id) },
+} as unknown as Stripe;
+
+const event = (type: string, object: object) => ({ id: `evt_${Math.random()}`, type, data: { object } }) as unknown as Stripe.Event;
+
+async function newUser(id: string, isAdmin = false) {
+  const db = await getDb();
+  await db.insert(user).values({ id, name: "P", email: `${id}@example.com`, emailVerified: true });
+  return { id, email: `${id}@example.com`, isAdmin };
+}
+
+beforeAll(async () => void (await getDb()));
+beforeEach(async () => {
+  Object.assign(config, { PAID_PLANS: true, STRIPE_SECRET_KEY: "sk_test_fake", STRIPE_WEBHOOK_SECRET: "whsec_test", ACCESS_MODE: "open" });
+  setStripeClientForTests(fake);
+  subs.clear();
+  calls.checkout = [];
+  const db = await getDb();
+  await db.delete(subscription);
+  await db.execute(sql`delete from ${user} where ${user.id} like 'bill%'`);
+});
+afterEach(() => {
+  Object.assign(config, saved);
+  setStripeClientForTests(null);
+});
+
+describe("prices and plans", () => {
+  it("uses the owner's decided prices and clips by default", () => {
+    Object.assign(config, saved);
+    const [free, pro, elite] = plans();
+    expect([free.clipsPerMonth, pro.clipsPerMonth, elite.clipsPerMonth]).toEqual([3, 100, 200]);
+    expect([pro.monthly, pro.yearly, elite.monthly, elite.yearly]).toEqual(["$9.99", "$89.99", "$19.99", "$159"]);
+    expect(config.MIN_AGE).toBe(13);
+  });
+
+  it("names each Stripe price by plan, period and amount, so a price change makes a new one", () => {
+    expect(lookupKey("pro", "monthly")).toBe("aimstrat_pro_monthly_usd_999");
+    expect(lookupKey("elite", "yearly")).toBe("aimstrat_elite_yearly_usd_15900");
+    Object.assign(config, { PRICE_PRO_MONTHLY: "12" });
+    expect(lookupKey("pro", "monthly")).toBe("aimstrat_pro_monthly_usd_1200");
+  });
+});
+
+describe("checkout", () => {
+  it("is closed until paid plans are on and Stripe is set up", async () => {
+    const u = await newUser("bill1");
+    Object.assign(config, { PAID_PLANS: false });
+    await expect(checkoutUrl(u, "pro", "monthly")).rejects.toThrow("can't be bought yet");
+    Object.assign(config, { PAID_PLANS: true, STRIPE_WEBHOOK_SECRET: "" });
+    await expect(checkoutUrl(u, "pro", "monthly")).rejects.toThrow("can't be bought yet");
+  });
+
+  it("opens Stripe's checkout for the player, carrying who they are and the plan", async () => {
+    const u = await newUser("bill2");
+    expect(await checkoutUrl(u, "pro", "yearly")).toBe("https://checkout.example/session");
+    const p = calls.checkout[0];
+    expect(p).toMatchObject({
+      mode: "subscription",
+      client_reference_id: "bill2",
+      customer_email: "bill2@example.com",
+      line_items: [{ price: "price_found", quantity: 1 }],
+      subscription_data: { metadata: { userId: "bill2", plan: "pro" } },
+      cancel_url: expect.stringContaining("/pricing"),
+      success_url: expect.stringContaining("/billing?checkout=done"),
+    });
+    expect((p.custom_text?.submit as { message: string }).message).toContain("aren't refunded");
+    await expect(checkoutUrl(u, "free" as never, "monthly")).rejects.toThrow("Pick Pro or Elite");
+  });
+
+  it("sends a player who already pays to the portal instead, so nobody pays twice", async () => {
+    const u = await newUser("bill3");
+    await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_3", "bill3", "pro")));
+    expect(await checkoutUrl(u, "elite", "monthly")).toBe("https://portal.example/session");
+    expect(calls.checkout).toHaveLength(0);
+  });
+});
+
+describe("Stripe's webhook", () => {
+  it("accepts only events signed with the webhook secret", () => {
+    const payload = JSON.stringify({ id: "evt_1", object: "event", type: "invoice.paid", data: { object: {} } });
+    const header = real.webhooks.generateTestHeaderString({ payload, secret: "whsec_test" });
+    expect(verifyWebhook(payload, header).id).toBe("evt_1");
+    expect(() => verifyWebhook(payload, real.webhooks.generateTestHeaderString({ payload, secret: "whsec_other" }))).toThrow("Bad signature");
+    expect(() => verifyWebhook(payload, null)).toThrow("Missing signature");
+  });
+
+  it("turns a plan on, keeps it to the end after cancelling, keeps it while a card is retried, then ends it", async () => {
+    const u = await newUser("bill4");
+    expect(await planFor(u.id)).toBe("free");
+    const s = fakeSub("sub_4", "bill4", "pro");
+    expect(await handleStripeEvent(event("checkout.session.completed", { mode: "subscription", subscription: "sub_4" }))).toBe("saved");
+    expect(await planFor(u.id)).toBe("pro");
+    const db = await getDb();
+    const [row] = await db.select().from(subscription).where(eq(subscription.userId, u.id));
+    expect(row).toMatchObject({ source: "stripe", status: "active", providerCustomerId: "cus_bill4", providerSubscriptionId: "sub_4" });
+    expect(row.periodEnd!.getTime()).toBeGreaterThan(Date.now() + 29 * DAY * 1000);
+
+    Object.assign(s, { cancel_at_period_end: true });
+    await handleStripeEvent(event("customer.subscription.updated", s));
+    expect(await planFor(u.id)).toBe("pro"); // cancelled, but paid until the period ends
+
+    Object.assign(s, { cancel_at_period_end: false, status: "past_due" });
+    await handleStripeEvent(event("invoice.payment_failed", { parent: { subscription_details: { subscription: "sub_4" } } }));
+    expect(await planFor(u.id)).toBe("pro"); // Stripe retries the card meanwhile
+
+    Object.assign(s, { status: "canceled" });
+    await handleStripeEvent(event("customer.subscription.deleted", s));
+    expect(await planFor(u.id)).toBe("free");
+  });
+
+  it("moves a plan given by the owner over to the paid one, and an old subscription ending doesn't undo a new one", async () => {
+    const u = await newUser("bill5");
+    await grantPlan(u.id, "pro");
+    await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_new", "bill5", "elite")));
+    expect(await planFor(u.id)).toBe("elite");
+    await expect(grantPlan(u.id, "pro")).rejects.toThrow("pays for their plan");
+    const old = fakeSub("sub_old", "bill5", "pro", { status: "canceled" });
+    expect(await handleStripeEvent(event("customer.subscription.deleted", old))).toBe("ignored");
+    expect(await planFor(u.id)).toBe("elite");
+
+    // Once the paid plan has ended, the owner can give one again, and the old one ending again changes nothing.
+    Object.assign(subs.get("sub_new")!, { status: "canceled" });
+    await handleStripeEvent(event("customer.subscription.deleted", subs.get("sub_new")!));
+    expect(await planFor(u.id)).toBe("free");
+    await grantPlan(u.id, "pro");
+    expect(await planFor(u.id)).toBe("pro");
+    expect(await handleStripeEvent(event("customer.subscription.deleted", subs.get("sub_new")!))).toBe("ignored");
+    expect(await planFor(u.id)).toBe("pro");
+  });
+
+  it("opens the portal even while a plan has no price yet", async () => {
+    const u = await newUser("bill8");
+    await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_8", "bill8", "pro")));
+    Object.assign(config, { PRICE_ELITE_MONTHLY: "", PRICE_ELITE_YEARLY: "" });
+    expect(await portalUrl(u.id)).toBe("https://portal.example/session");
+  });
+
+  it("ignores events it can't tie to a player or a plan", async () => {
+    expect(await handleStripeEvent(event("customer.subscription.created", fakeSub("sub_x", null, "pro")))).toBe("ignored");
+    expect(await handleStripeEvent(event("checkout.session.completed", { mode: "payment", subscription: null }))).toBe("ignored");
+    expect(await handleStripeEvent(event("customer.created", {}))).toBe("ignored");
+  });
+
+  it("reads Stripe's statuses as the app's", () => {
+    const st = (status: string, cancel = false) => appStatus({ status, cancel_at_period_end: cancel, cancel_at: null } as never);
+    expect([st("active"), st("trialing"), st("active", true), st("past_due"), st("unpaid"), st("incomplete"), st("canceled")]).toEqual([
+      "active",
+      "active",
+      "canceled",
+      "past_due",
+      "ended",
+      "ended",
+      "ended",
+    ]);
+  });
+});
+
+describe("what paid plans unlock", () => {
+  it("holds My aim back for Free players only once paid plans can be bought, never for admins", async () => {
+    const free = await newUser("bill6");
+    const pro = await newUser("bill7");
+    await grantPlan(pro.id, "pro");
+    expect(await myAimUnlocked(free)).toBe(false);
+    expect(await myAimUnlocked(pro)).toBe(true);
+    expect(await myAimUnlocked({ ...free, isAdmin: true })).toBe(true);
+    Object.assign(config, { PAID_PLANS: false });
+    expect(await myAimUnlocked(free)).toBe(true); // nothing locked that can't be bought
+  });
+});

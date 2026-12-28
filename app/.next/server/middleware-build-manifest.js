@@ -7,9 +7,9 @@ globalThis.__BUILD_MANIFEST = {
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/pndi7v25grE1K0Mk2wYHV/_buildManifest.js",
-    "static/pndi7v25grE1K0Mk2wYHV/_ssgManifest.js",
-    "static/pndi7v25grE1K0Mk2wYHV/_clientMiddlewareManifest.js"
+    "static/sGBS2JuKsQOcddx57e2sw/_buildManifest.js",
+    "static/sGBS2JuKsQOcddx57e2sw/_ssgManifest.js",
+    "static/sGBS2JuKsQOcddx57e2sw/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/3v_59l1qr_8dp.js",
@@ -119,6 +119,16 @@ globalThis.__BUILD_MANIFEST = {
         94553
       ]
     },
+    "/forgot-password/page": {
+      "otherChunks": [
+        "static/chunks/3v_59l1qr_8dp.js",
+        "static/chunks/0jj25f7-9meq7.js",
+        "static/chunks/39_j1bdzreq0m.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
     "/my-aim/page": {
       "otherChunks": [
         "static/chunks/3v_59l1qr_8dp.js",
@@ -149,7 +159,27 @@ globalThis.__BUILD_MANIFEST = {
         94553
       ]
     },
+    "/profile/page": {
+      "otherChunks": [
+        "static/chunks/3v_59l1qr_8dp.js",
+        "static/chunks/0jj25f7-9meq7.js",
+        "static/chunks/39_j1bdzreq0m.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
     "/reports/[id]/page": {
+      "otherChunks": [
+        "static/chunks/3v_59l1qr_8dp.js",
+        "static/chunks/0jj25f7-9meq7.js",
+        "static/chunks/39_j1bdzreq0m.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
+    "/reset-password/page": {
       "otherChunks": [
         "static/chunks/3v_59l1qr_8dp.js",
         "static/chunks/0jj25f7-9meq7.js",
@@ -170,6 +200,16 @@ globalThis.__BUILD_MANIFEST = {
       ]
     },
     "/sign-in/page": {
+      "otherChunks": [
+        "static/chunks/3v_59l1qr_8dp.js",
+        "static/chunks/0jj25f7-9meq7.js",
+        "static/chunks/39_j1bdzreq0m.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
+    "/sign-up/page": {
       "otherChunks": [
         "static/chunks/3v_59l1qr_8dp.js",
         "static/chunks/0jj25f7-9meq7.js",

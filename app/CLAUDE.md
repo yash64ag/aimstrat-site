@@ -17,8 +17,10 @@ Next.js docs in `node_modules/next/dist/docs/` before writing Next.js code: this
   (`docs/WORKER_CONTRACT.md`).
 - **Engine output is read in one place:** `src/lib/engine/raw.ts` (shape) and `parse.ts` (into the
   app's model, `model.ts`). Components never read raw engine JSON.
-- **Closed access:** `ACCESS_MODE=closed` until the owner decides to open a beta. Don't add sign-up
-  paths, waitlists or public upload around it.
+- **Closed access:** `ACCESS_MODE=closed` until the owner decides to release. Sign-up exists
+  (`/sign-up`) but, while closed, only invited addresses can make an account: every new way in must
+  go through the same rule (`newAccountProblem` in `src/lib/access.ts`). No waitlists or public upload
+  around it. The road to release is `docs/LAUNCH_CHECKLIST.md`.
 - **Clips are personal data:** private storage, signed links only, deletion must remove the video
   from storage, training use only with the opt-in.
 

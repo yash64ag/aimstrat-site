@@ -3,16 +3,18 @@ import Link from "next/link";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { config } from "@/lib/config";
 import { getPrefs } from "@/lib/preferences";
-import { currentUser, hasDiscord } from "@/lib/session";
+import { discordEnabled, MIN_PASSWORD } from "@/lib/auth";
+import { currentUser, signInMethods } from "@/lib/session";
 import { removeAccount, savePreferences } from "./actions";
+import { SignInMethods } from "./SignInMethods";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await currentUser();
   const prefs = user ? await getPrefs(user.id) : { trainingOptIn: false, emailWhenDone: true };
-  const discord = user ? await hasDiscord(user.id) : false;
-  const { delete: del } = await searchParams;
+  const methods = user ? await signInMethods(user.id) : { password: false, discord: false };
+  const { delete: del, discord: discordResult } = await searchParams;
   const off = !user;
   return (
     <Page>
@@ -42,17 +44,24 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </button>
         </form>
 
-        <section className="rounded-xl border border-line bg-surface p-5">
+        <section className="space-y-3 rounded-xl border border-line bg-surface p-5">
           <h2 className="font-semibold">Signing in</h2>
-          <p className="mt-1 text-sm text-text-2" data-testid="sign-in-methods">
-            {user ? (
-              <>
-                Email link to {user.email}
-                {discord ? " · Discord (linked)" : ""}
-              </>
-            ) : (
-              "Email link or Discord"
-            )}
+          {discordResult === "error" && (
+            <p className="text-sm text-danger" role="alert">
+              Discord wasn&apos;t linked. The Discord account must use the same, verified email as your AimStrat account.
+            </p>
+          )}
+          {user ? (
+            <SignInMethods email={user.email} password={methods.password} discord={methods.discord} discordEnabled={discordEnabled} minPassword={MIN_PASSWORD} />
+          ) : (
+            <p className="text-sm text-text-2">Email and password, an email link, or Discord.</p>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-line bg-surface p-5">
+          <h2 className="font-semibold">Profile</h2>
+          <p className="mt-1 text-sm text-text-2">
+            Your name, Riot ID, rank and goals: <Link href="/profile" className="text-accent">edit your profile</Link>.
           </p>
         </section>
 

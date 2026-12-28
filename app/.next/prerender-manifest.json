@@ -1,34 +1,6 @@
 {
   "version": 4,
   "routes": {
-    "/": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 111946,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/",
-      "dataRoute": "/index.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/_global-error": {
       "routeType": "page",
       "response": "complete",
@@ -90,7 +62,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 66096,
+      "htmlSize": 66026,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -118,7 +90,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 21225,
+      "htmlSize": 21201,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -133,6 +105,34 @@
       "initialRevalidateSeconds": false,
       "srcRoute": "/contact",
       "dataRoute": "/contact.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/forgot-password": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 20506,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/forgot-password",
+      "dataRoute": "/forgot-password.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -174,39 +174,11 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/pricing": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 37647,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/pricing",
-      "dataRoute": "/pricing.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/privacy": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 23429,
+      "htmlSize": 35029,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -234,7 +206,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 21945,
+      "htmlSize": 29282,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -262,8 +234,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "8768abb3c39c0f198125fed6a6e88780",
-    "previewModeSigningKey": "af606c1d897dcc5d6fc70b46291416a65661a7d77f83b7090f93e4d65cac6809",
-    "previewModeEncryptionKey": "f1a0969dbee068c19c877686f04403e551cc45f3f4bbef25348b6f875381617f"
+    "previewModeId": "8cd8bbbc472bd77841517bf64e0bd3dd",
+    "previewModeSigningKey": "2dcfb0c2764528b02287fa3624a452fa028156c1feba751d6724ff7f5dd30ea0",
+    "previewModeEncryptionKey": "224c0f365c63f80a0fd51da1be288e8f858f6fe6cc6f9e47692f1b586b4d1833"
   }
 }

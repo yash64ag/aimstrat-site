@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Page, PageHead, Soon } from "@/components/site";
+import { contactEmail } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Contact" };
 
@@ -12,7 +13,13 @@ export default function ContactPage() {
       <div className="grid max-w-3xl gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface p-6">
           <div className="font-semibold">Email</div>
-          <p className="mt-1 text-text-2">support@aimstrat.app (placeholder address, not set up yet)</p>
+          {contactEmail ? (
+            <a href={`mailto:${contactEmail}`} className="mt-1 block text-accent">
+              {contactEmail}
+            </a>
+          ) : (
+            <p className="mt-1 text-text-2">An email address is coming soon. Until then, report a misread from the clip itself.</p>
+          )}
         </div>
         <div id="discord" className="scroll-mt-20 rounded-xl border border-line bg-surface p-6">
           <div className="flex items-center gap-2 font-semibold">

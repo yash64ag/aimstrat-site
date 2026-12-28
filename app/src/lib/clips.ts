@@ -1,11 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { and, desc, eq, gte, inArray, isNull, lt, not, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, not, sql } from "drizzle-orm";
 import { config, limits } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { clip, clipBatch, job, result, user, type ClipStatus } from "@/lib/db/schema";
-import { monthlyClipLimit } from "@/lib/access";
+import { clipCount, dayAndMonth, usageFor } from "@/lib/usage";
 import { getStorage, clipKey } from "@/lib/storage";
 import { probeVideo } from "@/lib/upload/mp4";
 import { checkFile, checkVideo, contentTypeFor, extensionOf, partSizeFor } from "@/lib/upload/rules";
@@ -40,16 +40,18 @@ export async function startUpload(u: CurrentUser, input: { name: string; size: n
     }
   }
   const db = await getDb();
-  const limit = monthlyClipLimit(u.email);
-  if (Number.isFinite(limit)) {
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-    const [{ n }] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(clip)
-      .where(and(eq(clip.userId, u.id), gte(clip.createdAt, monthStart)));
-    if (n >= limit) throw new ClipError(`You've used this month's ${limit} clips.`, 429);
+  const usage = await usageFor(u);
+  if (usage.siteFull) {
+    throw new ClipError(
+      `Free uploads are full for this month. They open again on ${dayAndMonth(usage.resetsOn)}, or straight away on a paid plan.`,
+      429,
+    );
+  }
+  if (usage.used >= usage.limit) {
+    throw new ClipError(
+      `You've used this month's ${clipCount(usage.limit)}. You get ${usage.limit} more on ${dayAndMonth(usage.resetsOn)}${usage.plan === "elite" ? "" : ", or more now with a bigger plan"}.`,
+      429,
+    );
   }
 
   // The report it joins: the one the upload page is filling, or a new one.

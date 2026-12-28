@@ -1,109 +1,101 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { DevOutboxNote, Field, FormError, inputClass, Notice, PasswordInput, primaryButton, secondaryButton } from "@/components/forms";
+import { DiscordButton } from "./DiscordButton";
+
+type Mode = "password" | "link";
 
 export function SignInForm({ discord, email: emailOn, devOutbox }: { discord: boolean; email: boolean; devOutbox: boolean }) {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
+  const [sent, setSent] = useState<"" | "link" | "confirm">("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setState("sending");
-    const { error } = await authClient.signIn.magicLink({ email, callbackURL: "/my-aim", errorCallbackURL: "/sign-in?error=link" });
-    if (error) {
-      setError(error.message ?? "That didn't work. Try again in a minute.");
-      setState("error");
-    } else setState("sent");
+    if (!emailOn) return setError("Email sign-in isn't available yet. Use Discord.");
+    setBusy(true);
+    setError("");
+    if (mode === "link") {
+      const { error } = await authClient.signIn.magicLink({ email, callbackURL: "/my-aim", errorCallbackURL: "/sign-in?error=link" });
+      setBusy(false);
+      if (error) return setError(error.message ?? "That didn't work. Try again in a minute.");
+      return setSent("link");
+    }
+    const { error } = await authClient.signIn.email({ email, password, callbackURL: "/my-aim" });
+    setBusy(false);
+    if (!error) {
+      router.push("/my-aim");
+      return router.refresh();
+    }
+    if (error.code === "EMAIL_NOT_VERIFIED") return setSent("confirm");
+    if (error.code === "INVALID_EMAIL_OR_PASSWORD") return setError("That email and password don't match. Forgot your password? Reset it below.");
+    setError(error.message ?? "That didn't work. Try again in a minute.");
   }
 
-  if (state === "sent") {
+  if (sent) {
     return (
-      <div className="space-y-2 rounded-xl border border-line bg-surface p-5" role="status">
-        <p className="font-semibold">Check your inbox</p>
-        <p className="text-sm text-text-2">
-          If <b>{email}</b> has access, a sign-in link is on its way. It works once, for 10 minutes.
+      <Notice title={sent === "link" ? "Check your inbox" : "Confirm your email first"}>
+        <p>
+          {sent === "link" ? (
+            <>
+              If <b>{email}</b> can sign in, a sign-in link is on its way. It works once, for 10 minutes.
+            </>
+          ) : (
+            <>
+              We&apos;ve sent a new confirmation link to <b>{email}</b>. Open it to finish setting up your account.
+            </>
+          )}
         </p>
-        {devOutbox && (
-          <p className="text-sm">
-            Development: the email is in the{" "}
-            <a className="font-medium text-accent underline" href="/dev/outbox">
-              development outbox
-            </a>
-            .
-          </p>
-        )}
-      </div>
+        {devOutbox && <DevOutboxNote />}
+      </Notice>
     );
   }
 
   return (
     <div className="space-y-5">
-      <button
-        type="button"
-        onClick={() =>
-          discord
-            ? authClient.signIn.social({ provider: "discord", callbackURL: "/my-aim", errorCallbackURL: "/sign-in?via=discord" })
-            : setNote("Discord sign-in opens soon.")
-        }
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#5865F2] px-4 py-3 font-bold text-white"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.5 0L8.7 3a19.5 19.5 0 0 0-4.9 1.5C.7 9.1-.2 13.6.3 18a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.1-.9-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z" />
-        </svg>
-        Continue with Discord
-      </button>
+      <DiscordButton enabled={discord} />
       <div className="flex items-center gap-3 text-xs text-text-3">
-        <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+        <span className="h-px flex-1 bg-line" /> or with your email <span className="h-px flex-1 bg-line" />
       </div>
-      <form
-        onSubmit={(e) => {
-          if (!emailOn) {
-            e.preventDefault();
-            setNote("Email sign-in opens soon.");
-            return;
-          }
-          void submit(e);
-        }}
-        className="space-y-3"
-      >
-        <label className="block text-sm font-medium" htmlFor="email">
-          Email
-        </label>
-        <input
-          id="email"
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none focus:border-accent"
-          placeholder="you@example.com"
-        />
-        <button
-          type="submit"
-          disabled={state === "sending"}
-          className="w-full rounded-lg border border-line px-4 py-2.5 font-semibold hover:bg-surface-2 disabled:opacity-60"
-        >
-          {state === "sending" ? "Sending…" : "Email me a sign-in link"}
-        </button>
-        {state === "error" && (
-          <p className="text-sm text-danger" role="alert">
-            {error}
-          </p>
+      <form onSubmit={(e) => void submit(e)} className="space-y-4">
+        <Field label="Email" htmlFor="email">
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+            placeholder="you@example.com"
+          />
+        </Field>
+        {mode === "password" && (
+          <Field label="Password" htmlFor="password">
+            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
+          </Field>
         )}
+        <button type="submit" disabled={busy} className={mode === "password" ? primaryButton : secondaryButton}>
+          {busy ? (mode === "link" ? "Sending…" : "Signing in…") : mode === "link" ? "Email me a sign-in link" : "Sign in"}
+        </button>
+        {error && <FormError>{error}</FormError>}
       </form>
-      {note && (
-        <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-text-2" role="status">
-          {note}
-        </p>
-      )}
-      <p className="text-xs text-text-3">
-        By continuing you agree to the <a href="/terms" className="underline">Terms</a> and{" "}
-        <a href="/privacy" className="underline">Privacy</a> notice.
-      </p>
+      <div className="flex flex-wrap justify-between gap-2 text-sm">
+        <Link href="/forgot-password" className="text-accent">
+          Forgot password?
+        </Link>
+        <button type="button" onClick={() => setMode(mode === "password" ? "link" : "password")} className="text-text-2 underline">
+          {mode === "password" ? "Email me a sign-in link instead" : "Use my password instead"}
+        </button>
+      </div>
     </div>
   );
 }

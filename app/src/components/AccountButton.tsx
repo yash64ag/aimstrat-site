@@ -39,6 +39,7 @@ export function AccountButton() {
         {[
           ["My aim", "/my-aim"],
           ["Upload clips", "/upload"],
+          ["Profile", "/profile"],
           ["Settings", "/settings"],
           ["Billing", "/billing"],
         ].map(([label, href]) => (

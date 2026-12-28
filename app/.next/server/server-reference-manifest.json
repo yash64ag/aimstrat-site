@@ -1,6 +1,16 @@
 {
   "node": {
-    "404fe8690c4c930cb6387b0ed85c2ea3b1642b8b8f": {
+    "40c8a563ed2305101d85889cd0928a18ef7ac7151b": {
+      "workers": {
+        "app/admin/page": {
+          "moduleId": 72019,
+          "async": true
+        }
+      },
+      "filename": "src/app/admin/actions.ts",
+      "exportedName": "grantPlanAction"
+    },
+    "404e80e55f2300cfefc3149e83b9b18b2d73514488": {
       "workers": {
         "app/admin/feedback/page": {
           "moduleId": 18537,
@@ -10,17 +20,17 @@
       "filename": "src/app/admin/feedback/actions.ts",
       "exportedName": "review"
     },
-    "403ec6231345aae78c4fb68247f0e4c686a6f4a7cb": {
+    "60db6c11560364bc11a96bf42289cec7ee6a0a1a10": {
       "workers": {
-        "app/settings/page": {
-          "moduleId": 92787,
+        "app/profile/page": {
+          "moduleId": 78639,
           "async": true
         }
       },
-      "filename": "src/app/settings/actions.ts",
-      "exportedName": "savePreferences"
+      "filename": "src/app/profile/actions.ts",
+      "exportedName": "saveProfileAction"
     },
-    "40ab8ef4db6f026b44c7455814249f913ca51cb875": {
+    "40201d0f9b00235cbff993cbfca1433a7ca098ceec": {
       "workers": {
         "app/settings/page": {
           "moduleId": 92787,
@@ -29,8 +39,18 @@
       },
       "filename": "src/app/settings/actions.ts",
       "exportedName": "removeAccount"
+    },
+    "40e77ea2e401490fdd2a709ae78a8180ccdb47b952": {
+      "workers": {
+        "app/settings/page": {
+          "moduleId": 92787,
+          "async": true
+        }
+      },
+      "filename": "src/app/settings/actions.ts",
+      "exportedName": "savePreferences"
     }
   },
   "edge": {},
-  "encryptionKey": "DRieF6cvnbFnqHMmAxZh8t0Hpl9/Bar0lRPHYGq7GRQ="
+  "encryptionKey": "fI5JA2dALSw0dtw18Qp23y+PMInY/EA1EAC6enkOsaU="
 }

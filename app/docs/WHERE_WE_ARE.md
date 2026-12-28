@@ -35,9 +35,27 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
 - **A more colourful analysis screen (2026-12-27).** Each aim phase has its own colour (Placement
   blue, Acquisition orange, Holding aqua). The report opens with three phase tiles, and the top
   problems are cards with a meter showing in how many fights each showed up.
-- **Email and password sign-in is not built.** Sign-in is by emailed link (no password), with
-  Discord ready but not switched on. Adding passwords is possible (Better Auth supports it, about
-  half a day with reset emails); the owner decides.
+- **Discord sign-in is on (2026-12-27)** and works. A refused Discord sign-in says why on the
+  sign-in page; a new account needs a verified email on Discord; Settings shows "Discord (linked)".
+- **Working towards a public release (2026-12-27), still closed.** The owner wants a real release
+  that anyone can use and buy, not a beta. **The plan is `LAUNCH_CHECKLIST.md`:** the owner's
+  decisions (pricing first) with Claude's recommendations, what's left to build, the owner's tasks,
+  and the order. Built so far:
+  - **Accounts:** sign up with email and password (`/sign-up`, with a confirmation email), sign in
+    with a password, an emailed link (now the second option) or Discord, forgot and reset password,
+    change or add a password and link Discord in Settings. While closed, only invited addresses can
+    make an account, by any route.
+  - **Player profile** (`/profile`): name, Riot ID, region, rank, peak rank, role, mains, goal. A new
+    player lands on it after confirming their email.
+  - **Plans:** Free, Pro and Elite with their own clips a month; prices from settings ("Price coming
+    soon" while empty); the owner can give a player a plan on `/admin`; Billing shows the plan.
+    Taking payment isn't built: it waits on the pricing and payment-provider decisions.
+  - **No "free beta" wording left.** The header's Beta badge and the engine label stay until the
+    owner decides (D9 in the plan).
+  - From before: limits that protect costs, nightly backups with a tested restore, Terms and Privacy
+    drafts, the opening checklist on `/admin` and the runbook (`OPENING.md`).
+  - Renamed settings: `MAX_PLAYERS` → `MAX_ACCOUNTS` (now no cap by default), `SIGN_IN_LINKS_PER_HOUR`
+    → `AUTH_EMAILS_PER_HOUR`. The old names were never published, so nothing to change on the server.
 
 ## Start here: redeploy the engine (about 3 minutes, free)
 
@@ -45,11 +63,25 @@ The engine change that reads spectated clips is pushed but not live on Modal yet
 `~/aimerai` with `(modal-env)` active: `git pull`, then `modal deploy worker/modal_app.py`. Then
 upload the spectated clip again (C_2 from the test); it should be read and labelled "Spectated view".
 
-## Then: two leftovers (about 10 minutes, free)
+## Then: replace the exposed keys, and two leftovers (about 15–25 minutes, free)
 
-Do both together, since both need a Resend key.
+On 2026-12-27 a chat screenshot showed the whole of `/etc/aimstrat/app.env`, so every secret in it
+counts as exposed. They all still work; replacing them makes the copies useless. The owner chose to
+do this later. Most important first:
 
-1. **Replace the Resend key.** The key went into a chat screenshot on 2026-12-26.
+- **Worker token** (`WORKER_TOKEN`): lets anyone act as the engine and download players' clips.
+  Change it on the server and in the Modal secret `aimstrat-worker` (`AIMSTRAT_WORKER_TOKEN`).
+- **Resend key**: lets anyone send email from aimstrat.app. Leftover 1 below.
+- **Sign-in secret** (`BETTER_AUTH_SECRET`): server only (`openssl rand -base64 32`); signs you out once.
+- **Wake token** (`WORKER_WAKE_TOKEN`): lets anyone start GPUs. Server and Modal (`AIMSTRAT_WAKE_TOKEN`);
+  do it with the next `modal deploy`.
+- Optional: the Discord secret (Reset Secret on the Discord page) and `CRON_SECRET` (server only).
+
+After changing the server file: `sudo systemctl restart aimstrat-web`. Never screenshot that file.
+
+Do leftovers 1 and 2 together, since both need a Resend key.
+
+1. **Replace the Resend key.** The key went into chat screenshots on 2026-12-26 and 2026-12-27.
    - In Resend, under API Keys: delete `aimstrat-site`.
    - Create two new keys, each with Sending access and the aimstrat.app domain only:
      `aimstrat-site` (for the server) and `aimstrat-alerts` (for GitHub). With two keys, replacing one
@@ -66,28 +98,29 @@ Do both together, since both need a Resend key.
    - Test: go to Actions, then "Uptime check", then Run workflow. Tick "test" and run it. A test email
      should arrive within a minute or two.
 
-## What we could do next (pick one)
+## Then: the release plan, step by step
 
-1. **Training on approved reports.** Approved points become a queue in the training pages, filled in
-   with the player's choices, for the owner to correct; then a retraining run on Modal.
-   **Cost flag:** GPU time for each run. Worth it once there are enough approved reports.
-2. **Nightly backups (checklist item 3).** Today a dead server disk would lose every account and
-   result. Claude: about 2 hours. Owner: about 10 minutes to make a storage bucket.
-   - Cloudflare R2 is free up to 10 GB, but it may ask for a card on file. **Cost flag:** check that
-     before choosing it; there are other free places to keep backups.
-   - Decision: back up only accounts and results, or the clip videos too?
-3. **Discord sign-in (item 1).** The Discord button only says "opens soon" today. Owner: about
-   10 minutes; exact steps in `LAUNCH_CHECKLIST.md` item 1. Claude: done (2026-12-27: clear messages
-   when a Discord sign-in is refused, a verified Discord email required for new accounts, and Settings
-   shows when Discord is linked). Use a Discord account whose email is the one on `ALLOWED_EMAILS`.
-4. **Engine checks.**
-   - Time a few more clips to choose the preferred GPU.
-   - Compare fp16 against fp32: fp16 is faster but hasn't been compared yet.
-   - Compare one clip on the cloud against the owner's PC run (P_021).
-5. **Invite a few testers while staying closed.** Add their emails to `ALLOWED_EMAILS` on the server.
-   This isn't opening the beta. The owner decides who, and when.
-6. **Later:** prices and Stripe, final Terms and Privacy, then opening the beta (items 9–11 and 18).
-   The owner's decisions are needed first.
+`LAUNCH_CHECKLIST.md` Part 5 has the order. **Decided 2026-12-27:** prices (Free 3 clips; Pro $9.99 or
+$89.99 a year, 100 clips; Elite $19.99 or $159 a year, 200 clips), My aim for paid plans, Stripe, and
+minimum age 13. **Built the same day, not yet published:** Stripe checkout, the webhook, Manage
+billing, and My aim held back on Free once checkout is open. Next up:
+
+1. **Decided later the same day:** sell as yourself, no trial, no refunds ("except where the law
+   requires"), AimStrat and support@aimstrat.app on the legal pages. Only `GOVERNING_LAW` is left.
+2. **Publish** what's built (commits db80734 and after: password accounts, profile, plans, Stripe).
+   Safe while closed: paid plans show but can't be bought until the Stripe keys and `PAID_PLANS=true`
+   are set.
+3. **The owner's Stripe setup** (`OPENING.md`, Payments, steps 1–12 with links): support@aimstrat.app
+   forwarding, a Stripe sandbox and one test purchase on the real site, then activation with the
+   owner's bank account and live keys.
+4. **Claude builds** change email (B1), download my data (B2), sharing previews and a sitemap (B9),
+   a phone pass (B10).
+4. Still useful any time:
+   - **Engine checks:** time a few more clips to choose the GPU; compare fp16 against fp32; compare
+     one clip on the cloud against the owner's PC run (P_021).
+   - **Invite testers while staying closed:** add their emails to `ALLOWED_EMAILS`, and give them Pro
+     from `/admin` once published.
+   - **Training on approved misread reports** (B12, **cost flag:** GPU time per run).
 
 ## Housekeeping (when convenient)
 

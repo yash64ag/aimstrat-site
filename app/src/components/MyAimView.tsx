@@ -34,14 +34,28 @@ function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-2xl font-bold tracking-tight">{children}</h2>;
 }
 
+function Locked({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-5" data-testid="my-aim-locked">
+      <p className="text-text-2">{children}</p>
+      <Link href="/pricing" className="mt-3 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-ink">
+        See plans
+      </Link>
+    </div>
+  );
+}
+
 /** My aim: the main page for a player with clips. Used with real data, and with example data as a preview. */
 export function MyAimView({
   reports,
   clips,
   reportsList,
   preview = false,
+  locked = false,
 }: {
   preview?: boolean;
+  /** On the Free plan once paid plans can be bought: top issues and progress are for Pro and Elite. */
+  locked?: boolean;
   reportsList?: ReportListItem[];
   reports: { clipId: string; name: string; when: Date; report: ClipReport }[];
   clips: ClipListItem[];
@@ -71,7 +85,13 @@ export function MyAimView({
       <section className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div>
           <H2>What to work on</H2>
-          {reports.length ? (
+          {locked && reports.length ? (
+            <Locked>
+              Across your {s.clips} {s.clips === 1 ? "clip" : "clips"}, AimStrat found {issues.length}{" "}
+              {issues.length === 1 ? "issue" : "issues"} to work on, ranked by how often they cost you. Your top issues across all your
+              clips come with Pro. Each clip&apos;s own analysis stays free.
+            </Locked>
+          ) : reports.length ? (
             <WorkOn issues={issues} hasRanking={reports.some((r) => r.report.hasRanking)} />
           ) : (
             <p className="text-text-2">Upload a clip and your top issues show up here.</p>
@@ -82,20 +102,22 @@ export function MyAimView({
             Practice plan <Soon />
           </H2>
           <div className="space-y-3">
-            {(issues.length ? issues.slice(0, 3) : []).map((i) => (
+            {(issues.length && !locked ? issues.slice(0, 3) : []).map((i) => (
               <div key={i.code} className="rounded-xl border border-dashed border-line p-4">
                 <div className="font-semibold">{ISSUE_INFO[i.code]?.title ?? i.name}</div>
                 <div className="mt-1 text-sm text-text-3">Drills and aim-trainer scenarios for this, picked from your clips.</div>
               </div>
             ))}
-            {!issues.length && <Tile title="Your drills">Drills aimed at your own weak spots, once you have clips.</Tile>}
+            {(!issues.length || locked) && <Tile title="Your drills">Drills aimed at your own weak spots, once you have clips.</Tile>}
           </div>
         </div>
       </section>
 
       <section>
         <H2>Progress</H2>
-        {trends.length && reports.length > 1 ? (
+        {locked ? (
+          <Locked>How each issue changes from clip to clip, over weeks and months, comes with Pro.</Locked>
+        ) : trends.length && reports.length > 1 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {trends.map((t) => (
               <IssueTrend key={t.code} trend={t} />

@@ -58,6 +58,19 @@
 | Postgres via Drizzle; PGlite (embedded Postgres) in development | the queue needs `FOR UPDATE SKIP LOCKED`; development needs no installs | Supabase (also Postgres) |
 | Queue in Postgres, worker over HTTP | no extra service; the GPU machine holds no database credentials; works for Modal, RunPod, a rented machine or the owner's PC | Redis/BullMQ, Modal's own queue |
 | Better Auth, email sign-in links (+ optional Discord) | MIT, keeps users in our database, no passwords to leak | Auth.js, Clerk (hosted) |
+| Email and password accounts as the main way in (2026-12-27), email links second, Discord beside them | the owner wants a real public release; a password is what most players expect. Passwords are hashed (scrypt), 8–128 characters; the email must be confirmed before the password works | links only (one email per sign-in, and Resend's 100 a day) |
+| Sign-up never says whether an address has an account: an existing one gets "check your inbox" and its owner gets an email | otherwise the form tells anyone who plays on AimStrat | "That email is taken" |
+| Refusals that reveal no account (not invited while closed, new accounts paused) are said plainly on password sign-up | Better Auth would answer them with a fake "check your inbox", and the player would wait for an email that never comes | the library's default |
+| Plans as rows in a `subscription` table (plan, status, until when, source: granted or the payment provider) read by one function (`planFor`) | the same check serves a plan the owner gives, a paid one and a cancelled one that runs to its end; the payment provider only has to write rows | a plan column on the user; asking the provider on every page |
+| Prices (owner, 2026-12-27): Free 3 clips; Pro $9.99 a month or $89.99 a year, 100 clips; Elite $19.99 a month or $159 a year, 200 clips (to be tweaked). Paid plans add My aim and progress | the owner's call, from three options with costs; a clip costs about 1¢ of GPU | Claude's options A and B |
+| Stripe for payments (owner, 2026-12-27) | the owner's choice. Registering and filing sales tax and VAT is the owner's job; Stripe Tax can work it out at 0.5% a payment (`STRIPE_AUTOMATIC_TAX`) | a merchant of record (Paddle, Lemon Squeezy), which Claude had recommended for taxes |
+| Stripe prices made from the app's settings, found by a lookup key with the amount in it | the price lives in one place (`app.env`); a change makes a new Stripe price and current subscribers keep theirs; nothing to set up by hand in Stripe | price ids typed into the settings |
+| Stripe's webhook only says "look again": the app fetches the subscription and writes it | late or out-of-order events can't leave a wrong plan; a failed payment keeps the plan while Stripe retries; cancelling keeps it to the end of the period | trusting each event's contents in order |
+| My aim's top issues and progress held back on Free only once checkout is open | nobody should meet a lock they can't open; each clip's analysis stays free | lock them now; lock per-clip results |
+| Minimum age 13 (owner, 2026-12-27) | the owner's call | 16, which Claude had recommended for the EU |
+| Sell as an individual; no trial; no refunds "except where the law requires"; the legal pages name AimStrat and support@aimstrat.app (owner, 2026-12-27) | the owner's calls. The law caveat keeps the Terms valid where refunds are a right (EU/UK 14-day rules); Stripe's checkout page says the plan starts at once | a 14-day refund on a first payment, the owner's name on the pages (Claude's earlier suggestions) |
+| Only Free-plan clips count toward the site's monthly budget | the budget protects the owner's bill from free use; a paying player is never told the site is full | count every clip |
+| A player profile (Riot ID, region, rank, peak rank, role, mains, goal) that the engine never reads | the analysis stays about the clip alone; the profile is the player's own record and, later, for comparing with players of the same rank. No sensitivity field, by the product rules | feed rank into the analysis |
 | Uploads in parts straight to storage, resumable | hundreds of MB never pass through the web server; a dropped connection resumes | tus server, Uppy |
 | Video checked from its own MP4 header, by byte ranges | length, resolution, frame rate and codec known before queueing without ffmpeg on the web server or downloading the file | ffprobe on a server |
 | MP4/MOV only, MKV explained | the engine reads MP4; OBS users are told how to remux | accept MKV and convert in the worker |
@@ -70,6 +83,9 @@
 | Misread reports keep their clip's video past 30 days while waiting or approved, only with the opt-in on | the training step needs the video; without consent the usual retention applies | keep only a cut of the reported moment (needs video cutting on the server) |
 | Training consent is checked when points are exported, not only when approved | turning the opt-in off takes a player's reports out straight away | freeze consent at approval |
 | A new account needs a verified email (email links prove it; Discord says whether it's verified) | otherwise anyone could put an invited player's address on a Discord account and sign in as them | trust Discord's email as given |
+| ~~Open beta free~~ Replaced 2026-12-27 by a public release with Free, Pro and Elite (`LAUNCH_CHECKLIST.md`). Limits kept in the app: Free clips per player (5) and per site (80) a month, an optional account cap (`MAX_ACCOUNTS`), emails a day (100, 30 kept for account emails), account emails per address (5 an hour) | the owner chose not to rely on Cloudflare rules; 80 Free clips stay inside Modal's free credit | Cloudflare rate-limit and bot rules; a waitlist |
+| Only uploaded or analysed clips count toward the monthly limit | clips that fail the checks or that the engine can't read cost the player nothing, as the plans page says | count every upload |
+| Nightly database copy on the server (14 days), optional copy to any S3-compatible bucket; clip videos not backed up | accounts and analyses are what can't be remade; videos are deleted after 30 days anyway | back up videos too |
 | Gap graph: speed in its own panel under the gap | one scale per chart reads more clearly than two lines on two scales | the owner's phase page puts both in one |
 
 ## Open questions for the owner
@@ -80,5 +96,5 @@
 3. **Brand:** the name AimStrat is used throughout; logo and colours are placeholders
    (`src/components/brand.tsx`, `src/app/globals.css`).
 4. **Sign-in:** email links only, or Discord too (most Valorant players have Discord)?
-5. **Pricing and free tier:** for later; the code has a monthly clip limit ready for an open beta.
+5. **Pricing and free tier:** now decisions D1–D6 in `LAUNCH_CHECKLIST.md`.
 6. **Desktop app:** later, e.g. to pick up clips straight from recording software.

@@ -11,6 +11,8 @@ yet (`docs/DEPLOY.md`).
 | | |
 |---|---|
 | `docs/DECISIONS.md` | what was decided, why, and the owner's open questions |
+| `docs/LAUNCH_CHECKLIST.md` | **the road to release:** the owner's decisions (pricing first), what's left to build, the order |
+| `docs/OPENING.md` | **opening to the public:** what players can do, the limits, prices, the switch, backups and restoring |
 | `docs/SERVER.md` | **how it is hosted:** the owner's server behind Cloudflare, like ClimaClue |
 | `docs/DEPLOY.md` | the alternative: Vercel, Neon, R2, Resend, Modal |
 | `docs/WORKER_CONTRACT.md` | how the engine plugs in (for the engine chat) |
@@ -19,8 +21,12 @@ yet (`docs/DEPLOY.md`).
 ## What it does
 
 1. **Landing page** (`/`): what AimStrat is, how it reads aim, a real example fight with the gap
-   graph, the ground rules, the clip guide, an honest beta note.
-2. **Sign in** (`/sign-in`): an emailed link, no password, or Discord (once its ID and secret are set). Closed: only `ALLOWED_EMAILS`.
+   graph, the ground rules, the clip guide, an honest note on accuracy, the plans.
+2. **Accounts** (`/sign-up`, `/sign-in`): email and password with a confirmation email, an emailed link, or Discord (once its ID and secret are set); forgot and reset password; a player profile (`/profile`). Closed: only `ALLOWED_EMAILS` can make an account.
+   **Plans:** Free, Pro and Elite (`src/lib/plans.ts`), paid through Stripe (`src/lib/stripe.ts`): checkout,
+   a webhook at `/api/stripe/webhook`, and Manage billing (Stripe's portal). Off until the Stripe keys
+   and `PAID_PLANS=true` are set (`docs/OPENING.md`, Payments). Browser test against a stand-in for
+   Stripe: `scripts/e2e-payments.cjs` with `scripts/fake-stripe.cjs`.
 3. **Upload** (`/app`): drag a clip in. It goes straight to storage in parts; if the connection
    drops, choosing the same file again continues where it stopped. Checked in the browser before
    uploading and again on the server from the file's own header (MP4/MOV, 720p+, 25 fps+, 5–90 s,

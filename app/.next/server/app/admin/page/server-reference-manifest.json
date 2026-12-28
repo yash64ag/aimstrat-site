@@ -1,4 +1,15 @@
 {
-  "node": {},
+  "node": {
+    "40c8a563ed2305101d85889cd0928a18ef7ac7151b": {
+      "workers": {
+        "app/admin/page": {
+          "moduleId": 72019,
+          "async": true
+        }
+      },
+      "exportedName": "grantPlanAction",
+      "filename": "src/app/admin/actions.ts"
+    }
+  },
   "edge": {}
 }

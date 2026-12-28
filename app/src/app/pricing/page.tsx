@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
 import { Page, PageHead } from "@/components/site";
 import { BILLING_FAQ, Faq, Plans } from "@/components/sections";
+import { config } from "@/lib/config";
+import { plans } from "@/lib/plans";
 
-export const metadata: Metadata = { title: "Upgrade plan" };
-
-const ROWS: [string, string, string, string][] = [
-  ["Clips", "X to try", "XX / month", "XX / month"],
-  ["Max clip length", "XX s", "XX s", "XX s"],
-  ["Full analysis of every fight", "✓", "✓", "✓"],
-  ["Gap graph synced to your clip", "✓", "✓", "✓"],
-  ["What to work on, per clip", "✓", "✓", "✓"],
-  ["My aim: top issues across clips", "–", "✓", "✓"],
-  ["Progress over time", "–", "✓", "✓"],
-  ["Practice plan (soon)", "–", "✓", "✓"],
-  ["Compare clips (soon)", "–", "–", "✓"],
-  ["Queue", "Standard", "Faster", "Fastest"],
-];
+export const metadata: Metadata = { title: "Plans" };
 
 export default function PricingPage() {
+  const [free, pro, elite] = plans();
+  const all = (v: string): [string, string, string] => [v, v, v];
+  const rows: [string, string, string, string][] = [
+    ["Clips a month", String(free.clipsPerMonth), String(pro.clipsPerMonth), String(elite.clipsPerMonth)],
+    ["Longest clip", ...all(`${config.MAX_CLIP_SECONDS} s`)],
+    ["Full analysis of every fight", ...all("✓")],
+    ["Gap graph in step with your clip", ...all("✓")],
+    ["Reports across several clips", ...all("✓")],
+    ["Report a misread fight", ...all("✓")],
+    ["My aim: top issues across all your clips", "–", "✓", "✓"],
+    ["Progress over time", "–", "✓", "✓"],
+    ["First access to new features", "–", "–", "✓"],
+  ];
   return (
     <Page>
-      <PageHead label="Upgrade plan" title="Pick your plan">
-        Start free. Upgrade when you want My aim, progress tracking and more clips.
+      <PageHead label="Plans" title="Start free. Upgrade for more clips.">
+        Every plan reads every fight in full. Paid plans add clips and your history across them.
       </PageHead>
       <Plans />
       <section className="mt-16">
@@ -37,7 +39,7 @@ export default function PricingPage() {
               </tr>
             </thead>
             <tbody>
-              {ROWS.map((r) => (
+              {rows.map((r) => (
                 <tr key={r[0]} className="border-t border-line">
                   {r.map((c, i) => (
                     <td key={i} className={`px-4 py-3 ${i === 0 ? "text-text" : "text-text-2"}`}>
@@ -51,7 +53,7 @@ export default function PricingPage() {
         </div>
       </section>
       <section className="mt-16">
-        <h2 className="mb-4 text-2xl font-bold tracking-tight">Billing questions</h2>
+        <h2 className="mb-4 text-2xl font-bold tracking-tight">Questions</h2>
         <Faq items={BILLING_FAQ} />
       </section>
     </Page>

@@ -34,8 +34,3 @@ export function newAccountProblem(u: { email?: string | null; emailVerified?: bo
   return null;
 }
 
-/** Clips a user may upload this calendar month (Infinity for admins and while closed). */
-export function monthlyClipLimit(email: string): number {
-  if (isAdminEmail(email) || config.ACCESS_MODE === "closed") return Infinity;
-  return config.MONTHLY_CLIP_LIMIT;
-}

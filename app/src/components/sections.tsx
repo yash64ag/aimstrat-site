@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { config } from "@/lib/config";
 import { PlanCards } from "./PlanCards";
+import { planFor, plans } from "@/lib/plans";
+import { checkoutOpen } from "@/lib/stripe";
+import { currentUser } from "@/lib/session";
 
 export function Tile({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -56,9 +59,9 @@ const FAQ: [string, React.ReactNode][] = [
   ["How long does an analysis take?", "Usually a few minutes. You get an email when it's ready."],
   ["Will it tell me what sensitivity to use?", "No, never. AimStrat reads what your crosshair does, not your settings."],
   ["Does it grade my shots?", "No. Headshots come from where your crosshair goes, so that's what it measures."],
-  ["How accurate is it?", "It's in beta: it currently finds about 3 in 4 of the aim moves a person marks on the same clip, and it's improving."],
+  ["How accurate is it?", "Not perfect yet: it currently finds about 3 in 4 of the aim moves a person marks on the same clip, and it's improving. You can report any fight it misread."],
   ["What happens to my clips?", <>Private to you. Videos are deleted after {config.CLIP_RETENTION_DAYS} days, or right away if you ask. Never used for training unless you say yes. <Link href="/privacy" className="text-accent">Privacy</Link></>],
-  ["Can I cancel anytime?", "Yes. Plans are monthly or yearly and you can cancel from Billing whenever you want."],
+  ["Is there a free plan?", `Yes: ${config.MONTHLY_CLIP_LIMIT} clips a month, with no card needed. Paid plans add more clips and more of your history.`],
 ];
 
 export function Faq({ items = FAQ }: { items?: [string, React.ReactNode][] }) {
@@ -79,14 +82,30 @@ export function Faq({ items = FAQ }: { items?: [string, React.ReactNode][] }) {
   );
 }
 
-export const BILLING_FAQ: [string, React.ReactNode][] = [
-  ["What counts as a clip?", `One uploaded video, up to ${config.MAX_CLIP_SECONDS} seconds. Clips the engine can't read don't count.`],
-  ["Do unused clips roll over?", "Not decided yet (placeholder)."],
-  ["How do I pay?", "By card through Stripe. AimStrat never sees your card number."],
-  ["Can I cancel anytime?", "Yes, from Billing. You keep your plan until the end of the period you paid for."],
-  ["Refunds?", "Placeholder: refund policy to be written."],
+const WHAT_COUNTS: [string, React.ReactNode] = [
+  "What counts as a clip?",
+  `One uploaded video, up to ${config.MAX_CLIP_SECONDS} seconds. Clips that fail the checks (too short, too low a resolution…) or that the engine can't read don't count.`,
 ];
 
-export function Plans() {
-  return <PlanCards />;
+/** Questions about plans: only what's decided and built (paying, cancelling and refunds once checkout is open). */
+export const BILLING_FAQ: [string, React.ReactNode][] = [
+  WHAT_COUNTS,
+  ["What happens when I've used my clips?", "Uploads pause until the 1st of next month (UTC), or until you move to a bigger plan. Your reports and analyses stay."],
+  ["Do unused clips roll over?", "No. Each month starts fresh on the 1st."],
+  ...(checkoutOpen()
+    ? ([
+        ["How do I pay?", "By card at checkout. AimStrat never sees your card number."],
+        ["Can I cancel anytime?", "Yes, from Billing. You keep your plan until the end of the period you paid for, and you won't be charged again."],
+        ["Can I get a refund?", "No: payments aren't refunded, except where the law where you live requires it. The Free plan is there to try AimStrat on your own clips first."],
+        ["Is there a free trial?", "The Free plan is the trial: 3 clips a month, every fight read in full, for as long as you like."],
+      ] as [string, React.ReactNode][])
+    : []),
+  ["Why are there limits?", "Every clip is analysed on a cloud GPU, which costs money. Limits keep the Free plan possible."],
+];
+
+/** The plans (src/lib/plans.ts), with the player's current plan marked when signed in. */
+export async function Plans() {
+  const user = await currentUser();
+  const current = user ? await planFor(user.id) : undefined;
+  return <PlanCards plans={plans()} checkout={checkoutOpen()} current={current} signedIn={Boolean(user)} />;
 }
