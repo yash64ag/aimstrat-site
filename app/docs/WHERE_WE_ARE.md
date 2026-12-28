@@ -102,14 +102,15 @@ Do leftovers 1 and 2 together, since both need a Resend key.
 
 `LAUNCH_CHECKLIST.md` Part 5 has the order. **Decided 2026-12-27:** prices (Free 3 clips; Pro $9.99 or
 $89.99 a year, 100 clips; Elite $19.99 or $159 a year, 200 clips), My aim for paid plans, Stripe, and
-minimum age 13. **Built the same day, not yet published:** Stripe checkout, the webhook, Manage
+minimum age 13. **Built the same day, published 2026-12-28:** Stripe checkout, the webhook, Manage
 billing, and My aim held back on Free once checkout is open. Next up:
 
 1. **Decided later the same day:** sell as yourself, no trial, no refunds ("except where the law
    requires"), AimStrat and support@aimstrat.app on the legal pages. Only `GOVERNING_LAW` is left.
-2. **Publish** what's built (commits db80734 and after: password accounts, profile, plans, Stripe).
-   Safe while closed: paid plans show but can't be bought until the Stripe keys and `PAID_PLANS=true`
-   are set.
+2. ~~Publish~~ **Published 2026-12-28** (web 22f8106, deploy cb4b56a): password accounts, profile,
+   plans, Stripe. Still closed; paid plans show but can't be bought until the Stripe keys and
+   `PAID_PLANS=true` are set. The legal pages now show support@aimstrat.app, so its forwarding
+   (`OPENING.md`, Payments, step 2) should be set up soon.
 3. **The owner's Stripe setup** (`OPENING.md`, Payments, steps 1–12 with links): support@aimstrat.app
    forwarding, a Stripe sandbox and one test purchase on the real site, then activation with the
    owner's bank account and live keys.

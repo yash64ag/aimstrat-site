@@ -46,6 +46,7 @@ const PW = 'paying-player-1';
 
   // Buy Pro.
   await p.goto(BASE + '/pricing');
+  must(await seen(p.getByTestId('checkout-note')), 'the plans page says what paying means (renews, cancel anytime, no refunds)');
   await p.getByRole('button', { name: 'Get Pro' }).click();
   await p.waitForURL((u) => u.pathname === '/billing');
   must(new URL(p.url()).searchParams.get('checkout') === 'done', 'checkout sends the player back to Billing');
@@ -55,6 +56,7 @@ const PW = 'paying-player-1';
   const state = await (await fetch(FAKE + '/test/state')).json();
   const keys = Object.values(state.prices).map((x) => x.lookup_key);
   must(keys.includes('aimstrat_pro_monthly_usd_999') && Object.keys(state.products).includes('aimstrat_pro'), 'the Stripe price and product were made from the settings: ' + keys.join(', '));
+  must(state.products.aimstrat_pro.tax_code === 'txcd_10103000', 'the product has AimStrat\'s tax category (needed for Managed Payments)');
   await p.screenshot({ path: '/tmp/aimstrat-billing-pro.png' });
 
   await p.goto(BASE + '/my-aim');

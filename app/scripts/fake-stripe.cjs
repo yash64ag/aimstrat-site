@@ -61,11 +61,21 @@ http.createServer(async (req, res) => {
       const pr = db.products[m(/^\/v1\/products\/(.+)$/)[1]];
       return pr ? send(res, 200, pr) : notFound(res, 'product');
     }
+    if (m(/^\/v1\/products\/(.+)$/) && req.method === 'POST') {
+      const pr = db.products[m(/^\/v1\/products\/(.+)$/)[1]];
+      if (!pr) return notFound(res, 'product');
+      Object.assign(pr, form);
+      return send(res, 200, pr);
+    }
     if (req.method === 'POST' && p === '/v1/products') {
-      db.products[form.id] = { id: form.id, object: 'product', name: form.name };
+      db.products[form.id] = { id: form.id, object: 'product', name: form.name, tax_code: form.tax_code };
       return send(res, 200, db.products[form.id]);
     }
     if (req.method === 'POST' && p === '/v1/checkout/sessions') {
+      // Like a Stripe account with Managed Payments on by default: our note isn't allowed with it.
+      if (form['managed_payments[enabled]'] !== 'false' && form['custom_text[submit][message]']) {
+        return send(res, 400, { error: { type: 'invalid_request_error', message: 'custom_text cannot be used with Managed Payments' } });
+      }
       const s = { ...form, id: id('cs') };
       db.sessions[s.id] = s;
       return send(res, 200, { id: s.id, object: 'checkout.session', mode: 'subscription', url: `${BASE}/pay/${s.id}` });

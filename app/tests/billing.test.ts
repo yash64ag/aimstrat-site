@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { subscription, user } from "@/lib/db/schema";
 import { myAimUnlocked } from "@/lib/features";
 import { grantPlan, planFor, plans } from "@/lib/plans";
-import { appStatus, checkoutUrl, handleStripeEvent, lookupKey, portalUrl, setStripeClientForTests, verifyWebhook } from "@/lib/stripe";
+import { appStatus, BillingError, billingProblem, checkoutUrl, handleStripeEvent, lookupKey, portalUrl, setStripeClientForTests, verifyWebhook } from "@/lib/stripe";
 
 vi.spyOn(console, "log").mockImplementation(() => undefined);
 vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -18,7 +18,7 @@ const now = () => Math.floor(Date.now() / 1000);
 
 /** Stripe subscriptions the fake knows, by id. */
 const subs = new Map<string, Stripe.Subscription>();
-const calls: { checkout: Stripe.Checkout.SessionCreateParams[] } = { checkout: [] };
+const calls: { checkout: Stripe.Checkout.SessionCreateParams[]; taxCodes: Record<string, string> } = { checkout: [], taxCodes: {} };
 
 function fakeSub(id: string, userId: string | null, plan: "pro" | "elite", over: Partial<Stripe.Subscription> = {}): Stripe.Subscription {
   const s = {
@@ -39,6 +39,10 @@ function fakeSub(id: string, userId: string | null, plan: "pro" | "elite", over:
 const fake = {
   webhooks: real.webhooks,
   prices: { list: async () => ({ data: [{ id: "price_found" }] }) },
+  products: {
+    retrieve: async (id: string) => ({ id, tax_code: calls.taxCodes[id] ?? null }),
+    update: async (id: string, p: { tax_code: string }) => void (calls.taxCodes[id] = p.tax_code),
+  },
   checkout: {
     sessions: {
       create: async (p: Stripe.Checkout.SessionCreateParams) => {
@@ -105,6 +109,7 @@ describe("checkout", () => {
 
   it("opens Stripe's checkout for the player, carrying who they are and the plan", async () => {
     const u = await newUser("bill2");
+    Object.assign(config, { STRIPE_MANAGED_PAYMENTS: false });
     expect(await checkoutUrl(u, "pro", "yearly")).toBe("https://checkout.example/session");
     const p = calls.checkout[0];
     expect(p).toMatchObject({
@@ -117,7 +122,21 @@ describe("checkout", () => {
       success_url: expect.stringContaining("/billing?checkout=done"),
     });
     expect((p.custom_text?.submit as { message: string }).message).toContain("aren't refunded");
+    expect(p.managed_payments).toEqual({ enabled: false });
+  });
+
+  it("uses Managed Payments by default (the owner's choice) and leaves out what it doesn't allow", async () => {
+    const u = await newUser("bill9");
+    expect(saved.STRIPE_MANAGED_PAYMENTS).toBe(true);
+    Object.assign(config, { STRIPE_AUTOMATIC_TAX: true });
+    await checkoutUrl(u, "pro", "monthly");
+    const p = calls.checkout[0];
+    expect(p.managed_payments).toEqual({ enabled: true });
+    expect(p.custom_text).toBeUndefined();
+    expect(p.automatic_tax).toBeUndefined();
+    expect(p.customer_update).toBeUndefined();
     await expect(checkoutUrl(u, "free" as never, "monthly")).rejects.toThrow("Pick Pro or Elite");
+    expect(calls.taxCodes.aimstrat_pro).toBe("txcd_10103000"); // an existing product gets the tax category
   });
 
   it("sends a player who already pays to the portal instead, so nobody pays twice", async () => {
@@ -205,6 +224,20 @@ describe("Stripe's webhook", () => {
       "ended",
       "ended",
     ]);
+  });
+});
+
+describe("when a billing button fails", () => {
+  it("tells the owner Stripe's reason in plain words, and players only a calm message", () => {
+    const auth = new Stripe.errors.StripeAuthenticationError({ message: "Invalid API Key provided: sk_test_****abcd", type: "invalid_request_error" });
+    const req = new Stripe.errors.StripeInvalidRequestError({ message: "In order to use Checkout, you must set an account or business name.", type: "invalid_request_error" });
+    const down = new Stripe.errors.StripeConnectionError({ message: "socket hang up", type: "api_error" });
+    expect(billingProblem(auth, true)).toContain("STRIPE_SECRET_KEY");
+    expect(billingProblem(req, true)).toBe("Stripe said: In order to use Checkout, you must set an account or business name.");
+    expect(billingProblem(down, true)).toContain("couldn't be reached");
+    expect(billingProblem(req, false)).not.toContain("business name");
+    expect(billingProblem(auth, false)).not.toContain("STRIPE");
+    expect(billingProblem(new BillingError("Pick Pro or Elite."), false)).toBe("Pick Pro or Elite.");
   });
 });
 

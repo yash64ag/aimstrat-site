@@ -142,6 +142,16 @@ VAT in many places. As a solo owner that's the biggest hidden time cost, and the
 not having it. Claude builds checkout for whichever you pick; the code is about the same.
 **Cost flag:** no monthly fee either way; the fee comes out of each payment.
 
+### D3b. Stripe Managed Payments (found 2026-12-28)
+
+Stripe turns on Managed Payments by default: Stripe, through Link, becomes the seller of record and
+handles sales tax and VAT in 80+ countries, disputes and payment questions, for 3.5% more a payment.
+It's what Claude first recommended (a merchant of record), inside Stripe. The catch: Stripe approves
+"eligible" refund requests unless that's turned off, which sits uneasily with "no refunds" (D6).
+`STRIPE_MANAGED_PAYMENTS` decides; the comparison is in `OPENING.md`, Payments. **Decided 2026-12-28:
+on** (the default in the code). The owner should turn off automatic refund approval in Stripe's
+Managed Payments settings; Stripe may still refund in some cases.
+
 ### D4. Sell as yourself or as a business
 
 **Decided (2026-12-27): yourself.** The Stripe account is an individual's, and payouts go to a bank
@@ -345,5 +355,6 @@ To close again: `ACCESS_MODE=closed` and restart. Nobody loses anything.
 - 2026-12-27: prices and clips (D1), My aim for paid plans (D2), Stripe (D3), minimum age 13.
 - 2026-12-27: sell as yourself (D4), no trial (D5), no refunds (D6), AimStrat and
   support@aimstrat.app on the legal pages (D7).
+- 2026-12-28: Stripe Managed Payments on (D3b): Stripe sells through Link and handles sales tax.
 - Earlier: Discord sign-in (done), backups on the server (done), no Cloudflare rate-limit or bot
   rules (in-app limits instead), nothing paid until the owner says so.

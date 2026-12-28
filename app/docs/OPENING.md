@@ -65,13 +65,38 @@ tried against a real Stripe account. How it works:
 - **Manage billing:** this button on Billing opens Stripe's customer portal: card, invoices, switch between Pro and Elite or monthly and yearly, cancel.
 - **Already paying:** someone who already pays and picks another plan is sent to the portal, never to a second checkout.
 
+### Managed Payments: who sells, and who handles tax
+
+Stripe switches **Managed Payments** on by default for new accounts. The site says on every checkout
+whether to use it (`STRIPE_MANAGED_PAYMENTS`), so the account's default doesn't decide. **On, the
+owner's choice (2026-12-28), and the default in the code.** With it on:
+
+- Turn off automatic refund approval at
+  [dashboard.stripe.com/settings/managed-payments](https://dashboard.stripe.com/settings/managed-payments),
+  so refund requests come to you (Stripe may still refund in some cases).
+- Step 11 (tax) mostly falls away: Stripe registers, collects and files in the 80+ countries it
+  covers. Keep `STRIPE_AUTOMATIC_TAX` off. An accountant still matters for income tax.
+
+| | Off (AimStrat sells) | On (Stripe sells, through Link) |
+|---|---|---|
+| Sales tax and VAT | the owner registers, collects (Stripe Tax can calculate it, 0.5%) and files | Stripe calculates, collects, files and pays it in 80+ countries |
+| Disputes and payment questions | the owner answers them | Stripe handles them ($15 a dispute either way) |
+| Refunds | only those the owner gives | Stripe approves "eligible" refund requests by itself unless that's turned off in [its settings](https://dashboard.stripe.com/settings/managed-payments), and may still refund in some cases |
+| What players see | "AimStrat" on the payment page and statement | "Sold through Link"; statement `LINK.COM* AIMSTRAT` |
+| Fees on $9.99 (US card) | 2.9% + 30¢ + 0.7% Stripe Billing ≈ 66¢ | the same + 3.5% ≈ $1.01 |
+| Our note on Stripe's page | shown | not allowed (Stripe shows its own terms); the note is on the plans page either way |
+
+Products carry Stripe's tax category `txcd_10103000` (software as a service, personal use), which
+Managed Payments needs; the site sets it.
+
 ### The owner's steps
 
 Links checked against Stripe's own documentation on 2026-12-27. Stripe moves its menus around: if a
 link lands somewhere else, use the search box at the top of the Stripe dashboard.
 
-**Cost flag:** Stripe has no monthly fee. It takes about 2.9% + 30¢ of each card payment (more for
-some cards and countries), plus 0.5% if Stripe Tax is on (step 11).
+**Cost flag:** Stripe has no monthly fee. Each card payment costs about 2.9% + 30¢ (more for some
+cards and countries), plus 0.7% for Stripe Billing on subscriptions; plus 3.5% with Managed Payments,
+or 0.5% for Stripe Tax without it (step 11).
 
 **Who can open the account:** Stripe needs the person responsible for the account to be an adult.
 Someone under 18 has to add a parent or guardian, who becomes responsible for it

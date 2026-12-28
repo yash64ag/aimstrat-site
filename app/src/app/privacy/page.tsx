@@ -85,6 +85,11 @@ export default function PrivacyPage() {
           <li>
             <b className="text-text">Discord:</b> only if you choose to sign in with it.
           </li>
+          <li>
+            <b className="text-text">Stripe (and its Link checkout):</b> only if you pay. It takes the payment and your card details,
+            {config.STRIPE_MANAGED_PAYMENTS ? " sells the subscription to you as the seller of record, handles sales tax and receipts," : ""}{" "}
+            and gets your email address and the plan you chose. We never see your card number.
+          </li>
         </ul>
       </>,
     ],

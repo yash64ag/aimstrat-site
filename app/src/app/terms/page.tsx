@@ -85,8 +85,11 @@ export default function TermsPage() {
             "Plans and payments",
             <>
               <p>
-                Paid plans renew automatically every month or year, at the price shown when you subscribed, until you cancel. Payments
-                are taken by Stripe; we never see your card number.
+                Paid plans renew automatically every month or year, at the price shown when you subscribed, until you cancel.{" "}
+                {config.STRIPE_MANAGED_PAYMENTS
+                  ? "Payments go through Link, Stripe's checkout, which sells the subscription to you as the seller of record and handles the payment, sales tax and receipts under its own terms."
+                  : "Payments are taken by Stripe."}{" "}
+                We never see your card number.
               </p>
               <p>
                 You can cancel at any time from Billing. Your plan stays on until the end of the period you&apos;ve paid for, and you

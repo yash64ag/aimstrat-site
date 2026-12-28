@@ -2,7 +2,7 @@ import Link from "next/link";
 import { config } from "@/lib/config";
 import { PlanCards } from "./PlanCards";
 import { planFor, plans } from "@/lib/plans";
-import { checkoutOpen } from "@/lib/stripe";
+import { CHECKOUT_NOTE, checkoutOpen } from "@/lib/stripe";
 import { currentUser } from "@/lib/session";
 
 export function Tile({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
@@ -107,5 +107,18 @@ export const BILLING_FAQ: [string, React.ReactNode][] = [
 export async function Plans() {
   const user = await currentUser();
   const current = user ? await planFor(user.id) : undefined;
-  return <PlanCards plans={plans()} checkout={checkoutOpen()} current={current} signedIn={Boolean(user)} />;
+  const open = checkoutOpen();
+  return (
+    <>
+      <PlanCards plans={plans()} checkout={open} current={current} signedIn={Boolean(user)} />
+      {open && (
+        <p className="mt-4 max-w-3xl text-sm text-text-3" data-testid="checkout-note">
+          {CHECKOUT_NOTE}{" "}
+          <Link href="/terms" className="underline">
+            Terms
+          </Link>
+        </p>
+      )}
+    </>
+  );
 }

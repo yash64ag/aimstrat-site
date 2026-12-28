@@ -57,6 +57,8 @@ export function setStripeClientForTests(c: Stripe | null) {
 }
 
 const PLAN_NAMES: Record<PlanId, string> = { free: "Free", pro: "AimStrat Pro", elite: "AimStrat Elite" };
+/** Stripe's tax category for AimStrat: software used in the browser, for personal use (eligible for Managed Payments). */
+export const TAX_CODE = "txcd_10103000";
 
 function cents(v: string): number {
   const n = Math.round(Number(v.trim()) * 100);
@@ -74,6 +76,24 @@ export function lookupKey(plan: PlanId, period: Period): string {
 }
 
 const priceIds = new Map<string, string>();
+const productsReady = new Set<string>();
+
+/** The plan's product in Stripe, made if missing, with AimStrat's tax category set. */
+async function ensureProduct(plan: PlanId): Promise<string> {
+  const productId = `aimstrat_${plan}`;
+  if (productsReady.has(productId)) return productId;
+  const s = stripe();
+  try {
+    const product = await s.products.retrieve(productId);
+    const code = typeof product.tax_code === "string" ? product.tax_code : product.tax_code?.id;
+    if (code !== TAX_CODE) await s.products.update(productId, { tax_code: TAX_CODE });
+  } catch (err) {
+    if (!(err instanceof Stripe.errors.StripeInvalidRequestError) || err.statusCode !== 404) throw err;
+    await s.products.create({ id: productId, name: PLAN_NAMES[plan], tax_code: TAX_CODE, metadata: { plan } });
+  }
+  productsReady.add(productId);
+  return productId;
+}
 
 /** The Stripe price for a plan and period at today's setting, made in Stripe if it isn't there yet. */
 export async function priceFor(plan: PlanId, period: Period): Promise<string> {
@@ -82,16 +102,10 @@ export async function priceFor(plan: PlanId, period: Period): Promise<string> {
   const known = priceIds.get(key);
   if (known) return known;
   const s = stripe();
+  const productId = await ensureProduct(plan);
   const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 });
   let id = found.data[0]?.id;
   if (!id) {
-    const productId = `aimstrat_${plan}`;
-    try {
-      await s.products.retrieve(productId);
-    } catch (err) {
-      if (!(err instanceof Stripe.errors.StripeInvalidRequestError) || err.statusCode !== 404) throw err;
-      await s.products.create({ id: productId, name: PLAN_NAMES[plan], metadata: { plan } });
-    }
     const created = await s.prices.create({
       product: productId,
       currency: config.PRICE_CURRENCY.toLowerCase(),
@@ -107,6 +121,10 @@ export async function priceFor(plan: PlanId, period: Period): Promise<string> {
   return id;
 }
 
+/** What a player agrees to by paying, said beside the buttons and (without Managed Payments) on Stripe's page. */
+export const CHECKOUT_NOTE =
+  "Your plan starts as soon as you pay and renews automatically until you cancel. Cancel anytime from Billing and keep your plan to the end of the period. Payments aren't refunded, except where the law requires it.";
+
 /** Where "Get Pro" goes: Stripe's checkout page for this player, plan and period. */
 export async function checkoutUrl(u: { id: string; email: string }, plan: PlanId, period: Period): Promise<string> {
   if (!checkoutOpen()) throw new BillingError("Paid plans can't be bought yet.", 409);
@@ -118,7 +136,10 @@ export async function checkoutUrl(u: { id: string; email: string }, plan: PlanId
   }
   const price = await priceFor(plan, period);
   const customer = current?.providerCustomerId ?? undefined;
+  const managed = config.STRIPE_MANAGED_PAYMENTS;
   const session = await stripe().checkout.sessions.create({
+    // Said on every request, so the Stripe account's default can't change who sells.
+    managed_payments: { enabled: managed },
     mode: "subscription",
     line_items: [{ price, quantity: 1 }],
     client_reference_id: u.id,
@@ -126,16 +147,16 @@ export async function checkoutUrl(u: { id: string; email: string }, plan: PlanId
     subscription_data: { metadata: { userId: u.id, plan } },
     metadata: { userId: u.id, plan },
     allow_promotion_codes: true,
-    custom_text: {
-      submit: {
-        message:
-          "Your plan starts as soon as you pay and renews automatically until you cancel. Cancel anytime from Billing and keep your plan to the end of the period. Payments aren't refunded, except where the law requires it. Terms: " +
-          `${config.APP_URL}/terms`,
-      },
-    },
-    ...(config.STRIPE_AUTOMATIC_TAX
-      ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const, ...(customer ? { customer_update: { address: "auto" as const } } : {}) }
-      : {}),
+    // Managed Payments shows Stripe's own terms on its page and takes no note of ours there, nor tax
+    // settings (it handles tax itself). The same note is on the plans page beside the buttons.
+    ...(managed
+      ? {}
+      : {
+          custom_text: { submit: { message: `${CHECKOUT_NOTE} Terms: ${config.APP_URL}/terms` } },
+          ...(config.STRIPE_AUTOMATIC_TAX
+            ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const, ...(customer ? { customer_update: { address: "auto" as const } } : {}) }
+            : {}),
+        }),
     success_url: `${config.APP_URL}/billing?checkout=done`,
     cancel_url: `${config.APP_URL}/pricing`,
   });
@@ -277,6 +298,24 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<"saved" | 
   }
   if (!subscriptionId) return "ignored";
   return saveSubscription(await stripe().subscriptions.retrieve(subscriptionId));
+}
+
+/**
+ * What to tell someone when a billing button fails, in plain words. Admins get Stripe's own reason
+ * (it names the setting to fix); players get a calm message without setup details.
+ */
+export function billingProblem(e: unknown, isAdmin: boolean): string {
+  if (e instanceof BillingError) return e.message;
+  if (e instanceof Stripe.errors.StripeConnectionError) return "Stripe couldn't be reached. Try again in a minute.";
+  if (!isAdmin) return "Payments aren't working right now. Try again later, or write to us from the Contact page.";
+  if (e instanceof Stripe.errors.StripeAuthenticationError) {
+    return "Stripe didn't accept the secret key. Check STRIPE_SECRET_KEY in the server's settings: it starts sk_test_ (sandbox) or sk_live_, with no spaces or quotes around it. Then restart.";
+  }
+  if (e instanceof Stripe.errors.StripePermissionError) {
+    return "That Stripe key isn't allowed to do this. Use the standard secret key (sk_…), not a restricted one (rk_…).";
+  }
+  if (e instanceof Stripe.errors.StripeError) return `Stripe said: ${e.message}`;
+  return `Something failed before reaching Stripe: ${e instanceof Error ? e.message : String(e)}`;
 }
 
 /** Checks the webhook's signature and returns the event, or throws. */

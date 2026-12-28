@@ -79,6 +79,11 @@ const schema = z.object({
   // Stripe Tax works out and adds sales tax or VAT at checkout (turn it on in Stripe first; cost flag:
   // Stripe charges for it). Collecting tax doesn't file it: registering and filing stay the owner's job.
   STRIPE_AUTOMATIC_TAX: bool.default(false),
+  // Stripe Managed Payments (on, the owner's choice of 2026-12-28): Stripe, through Link, is the
+  // seller of record and handles sales tax/VAT in 80+ countries, disputes and payment support, for
+  // 3.5% more a payment. Off: AimStrat is the seller and the owner handles tax (STRIPE_AUTOMATIC_TAX
+  // can calculate it). Sent with every checkout, so the account's own default doesn't decide.
+  STRIPE_MANAGED_PAYMENTS: bool.default(true),
   // Tests only: send Stripe requests to a fake Stripe server, e.g. http://localhost:12111.
   STRIPE_API_BASE: z.string().default(""),
 
