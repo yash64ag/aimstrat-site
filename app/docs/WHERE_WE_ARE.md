@@ -49,6 +49,12 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
   - "Did your analysis misread something? Report a problem here" offers the fight under the playhead,
     a missing fight, or something else at that moment (new kind `moment_other`);
   - the clip guide says to trim out walking, buying and waiting, keeping about 2 s before each fight.
+  - **Second round (same day):** dragging the timeline is smooth (60 frames a second instead of about
+    2): the page decodes every frame of the clip once in the background (`scrub.worker.ts`, WebCodecs
+    and `mp4box`, BSD-3) and shows those while dragging; the video seeks to the exact frame on release.
+    Browsers that can't (no WebCodecs, or a codec they can't decode) seek as before. The clip page fills
+    the screen: wider, less space on top, no footer on big screens, the video side and What to work on
+    don't scroll, the Fights tab scrolls by itself. "Report a problem" opens in a dialog.
 - **Working towards a public release (2026-12-27), still closed.** The owner wants a real release
   that anyone can use and buy, not a beta. **The plan is `LAUNCH_CHECKLIST.md`:** the owner's
   decisions (pricing first) with Claude's recommendations, what's left to build, the owner's tasks,

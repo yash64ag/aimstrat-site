@@ -61,7 +61,7 @@ export function FightDetail({ fight }: { fight: Fight }) {
       </div>
 
       {fight.sentences.length > 0 && (
-        <ul className="space-y-1.5 text-[15px] leading-relaxed">
+        <ul className="space-y-1 text-sm leading-relaxed">
           {fight.sentences.map((s, i) => (
             <li key={i} className="flex gap-2">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />

@@ -100,6 +100,10 @@ const log = (...a) => console.log('•', ...a);
   // The fight timeline is the one to scrub with: press anywhere and drag; keys move the playhead.
   await vid.evaluate(v => v.pause());
   log('browser controls on the video:', await vid.evaluate(v => v.controls), '| own control bar:', await p.locator('[data-testid=player-toggle]').count());
+  // Smooth scrubbing: every frame is built in the background, then dragging paints those.
+  await p.waitForFunction(() => document.querySelector('[data-scrub-frames]')?.getAttribute('data-scrub-frames')?.endsWith('done'), null, { timeout: 60000 })
+    .catch(() => {});
+  log('scrub frames:', await p.locator('[data-testid=scrub-canvas]').first().getAttribute('data-scrub-frames'));
   const tl = p.locator('[data-testid=timeline]').first();
   const tb = await tl.boundingBox();
   const vdur = await vid.evaluate(v => v.duration);
@@ -108,7 +112,9 @@ const log = (...a) => console.log('•', ...a);
   for (let i = 1; i <= 10; i++) { await p.mouse.move(tb.x + tb.width * (0.2 + i * 0.05), tb.y + tb.height / 2); await p.waitForTimeout(16); }
   await p.mouse.up();
   await p.waitForTimeout(500);
-  log('dragged the timeline from 20% to 70%: video at', Math.round((await vid.evaluate(v => v.currentTime)) / vdur * 100) + '%');
+  log('dragged the timeline from 20% to 70%: video at', Math.round((await vid.evaluate(v => v.currentTime)) / vdur * 100) + '%',
+    '| quick frames painted:', await p.locator('[data-testid=scrub-canvas]').first().getAttribute('data-draws'),
+    '| quick frame hidden after:', await p.locator('[data-testid=scrub-canvas]').first().evaluate(c => c.style.visibility));
   const before = await vid.evaluate(v => v.currentTime);
   await p.keyboard.press('ArrowLeft');
   await p.waitForTimeout(400);

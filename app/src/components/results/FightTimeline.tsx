@@ -17,6 +17,7 @@ export function FightTimeline({
   onScrub,
   onScrubEnd,
   onSelect,
+  note,
 }: {
   fights: Fight[];
   duration: number;
@@ -26,6 +27,8 @@ export function FightTimeline({
   onScrub: (t: number) => void;
   onScrubEnd: (t: number) => void;
   onSelect: (id: string) => void;
+  /** A short status after the fight count (e.g. how far the smooth-scrubbing frames are). */
+  note?: string | null;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -152,6 +155,7 @@ export function FightTimeline({
         <span>0 s</span>
         <span>
           {fights.length} fight{fights.length === 1 ? "" : "s"} · red ticks are kills
+          {note && <span className="text-text-3/80"> · {note}</span>}
         </span>
         <span>{duration.toFixed(1)} s</span>
       </div>

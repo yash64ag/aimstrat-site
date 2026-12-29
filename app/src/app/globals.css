@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* A page that fills the screen exactly (the clip page): wide enough and tall enough screens only. */
+@custom-variant fit (@media (min-width: 64rem) and (min-height: 600px));
+
+/* A quiet scrollbar for boxes that scroll inside the page. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a2a transparent;
+}
+
 /*
  * Design tokens. Brand colours are placeholders until the owner picks a brand: change them here
  * only. Light values first; dark values under both the OS setting and data-theme="dark".

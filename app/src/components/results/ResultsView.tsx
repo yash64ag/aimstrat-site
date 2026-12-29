@@ -7,6 +7,7 @@ import { FightDetail } from "./FightDetail";
 import { FightTimeline } from "./FightTimeline";
 import { GapGraph } from "./GapGraph";
 import { type FeedbackSetup, FightReportBox, MisreadForm, ProblemChooser, type Target } from "./MisreadReport";
+import { useScrubFrames } from "./scrubFrames";
 import { toggleFullscreen, VideoControls } from "./VideoControls";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
@@ -25,6 +26,11 @@ const inFight = (f: Fight, t: number) => t >= f.from - 0.05 && t <= f.to + 0.05;
  * else once the view is clicked, until a click elsewhere (so Space still scrolls the home page). With
  * `feedback` (the player's own clip), each fight can be reported as misread, and any problem at the
  * current moment can be reported.
+ *
+ * Dragging the timeline shows frames built in the background (scrubFrames.ts), so it runs at the
+ * screen's rate; the video itself seeks to the exact frame when the drag ends. With `fit` (the clip
+ * page, on screens big enough), the view fills the height it's given: the video side doesn't scroll,
+ * the Fights tab scrolls on its own.
  */
 export function ResultsView({
   report,
@@ -34,6 +40,8 @@ export function ResultsView({
   workOn,
   fps,
   keys = "focus",
+  fit = false,
+  note,
 }: {
   report: ClipReport;
   videoUrl: string | null;
@@ -45,10 +53,18 @@ export function ResultsView({
   fps?: number | null;
   /** "page": the keys work as soon as the page opens. "focus": only after a click in the view. */
   keys?: "page" | "focus";
+  /** Fill the height it's given, with only the Fights tab scrolling (screens big enough). */
+  fit?: boolean;
+  /** A small line under the controls (e.g. the engine's version). */
+  note?: React.ReactNode;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const player = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const videoBox = useRef<HTMLDivElement>(null);
+  const scrubCanvas = useRef<HTMLCanvasElement>(null);
+  const canvasOn = useRef(false);
+  const { frames, state: scrubState } = useScrubFrames(videoUrl, () => videoBox.current?.clientWidth ?? 960);
   const [time, setTime] = useState(report.fights[0]?.from ?? 0);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState<number>(videoUrl ? 1 : 0.25);
@@ -81,6 +97,28 @@ export function ResultsView({
     if (underPlayhead) setSelectedId(underPlayhead.id);
   };
 
+  /** The quick frame over the video while dragging; the video takes over once it's at the spot. */
+  const showCanvas = (on: boolean) => {
+    if (canvasOn.current === on) return;
+    canvasOn.current = on;
+    if (scrubCanvas.current) scrubCanvas.current.style.visibility = on ? "visible" : "hidden";
+    if (!on) frames.current?.reset();
+  };
+  const hideCanvas = useRef(() => showCanvas(false));
+  useEffect(() => {
+    hideCanvas.current = () => showCanvas(false);
+  });
+  const hideCanvasOnceShown = (v: HTMLVideoElement) => {
+    let done = false;
+    const hide = () => {
+      if (done) return;
+      done = true;
+      if (!scrubbing.current) showCanvas(false);
+    };
+    if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(hide);
+    setTimeout(hide, 150);
+  };
+
   // Keep the clock in step with the video (or run the stand-in clock), every frame while playing.
   useEffect(() => {
     if (!playing) return;
@@ -89,6 +127,7 @@ export function ResultsView({
       let t: number;
       if (video.current) {
         t = video.current.currentTime;
+        if (canvasOn.current && !video.current.seeking) hideCanvas.current();
       } else {
         const dt = lastFrame.current == null ? 0 : (now - lastFrame.current) / 1000;
         t = Math.min(duration, timeRef.current + dt * rate);
@@ -152,7 +191,18 @@ export function ResultsView({
     if (playing) pause();
   };
   const scrub = (t: number) => {
-    seek(t);
+    const store = frames.current;
+    const c = Math.min(duration, Math.max(0, t));
+    if (scrubbing.current && store && scrubCanvas.current && store.covers(c)) {
+      // A built frame, painted at once; the video isn't asked to seek until the drag ends.
+      store.show(c, scrubCanvas.current);
+      showCanvas(true);
+      timeRef.current = c;
+      setTime(c);
+    } else {
+      showCanvas(false);
+      seek(c);
+    }
     // The graph follows: the picked fight while the playhead is in it, else the fight it's in now.
     setSelectedId((cur) => {
       const current = fights.find((f) => f.id === cur);
@@ -163,6 +213,7 @@ export function ResultsView({
   const scrubEnd = (t: number) => {
     scrub(t);
     scrubbing.current = false;
+    if (canvasOn.current) seek(t); // the exact frame, at full quality, replaces the quick one
     if (resumeAfterScrub.current) play();
   };
 
@@ -171,7 +222,7 @@ export function ResultsView({
   useEffect(() => {
     keys_.current = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el?.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')) return;
+      if (el?.closest('input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]')) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === "ArrowLeft" || k === "ArrowRight") {
         e.preventDefault();
@@ -235,20 +286,40 @@ export function ResultsView({
 
   const fightsHere = fights.filter((f) => inFight(f, time));
   const tabs = Boolean(workOn);
+  const scrubNote =
+    scrubState && !scrubState.done && !scrubState.failed && scrubState.total > 0
+      ? `smooth scrubbing ${Math.round((100 * scrubState.built) / scrubState.total)}%`
+      : null;
+  // With `fit`, a tab's content scrolls inside it and never scrolls the page.
+  // (relative: so hidden screen-reader labels inside stay inside it and don't stretch the page)
+  const panel = fit ? "fit:relative fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:overscroll-contain fit:pr-2 scroll-thin" : "";
+  const closeProblem = () => {
+    setProblemOpen(false);
+    setProblemTarget(null);
+  };
 
   return (
     <div
       ref={root}
-      className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+      className={`grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] ${fit ? "fit:min-h-0 fit:flex-1 fit:grid-rows-[minmax(0,1fr)] fit:gap-5" : ""}`}
       onPointerDownCapture={takeKeyboard}
       onFocusCapture={takeKeyboard}
     >
-      {/* Pinned below the site's header (3.5rem), so the video is never cut off while the right side scrolls. */}
-      <div className="space-y-3 lg:sticky lg:top-[4.5rem] lg:self-start">
-        <div ref={player} className={fullscreen ? "flex h-full w-full flex-col justify-center gap-4 bg-black p-4 sm:p-8" : "space-y-3"}>
+      {/* The video side: with `fit` it fills the height (the video gives way first on short screens);
+          otherwise pinned below the site's header (3.5rem) while the other side scrolls. */}
+      <div className={fit ? "flex flex-col gap-3 fit:min-h-0" : "flex flex-col gap-3 lg:sticky lg:top-[4.5rem] lg:self-start"}>
+        <div
+          ref={player}
+          className={fullscreen ? "flex h-full w-full flex-col justify-center gap-4 bg-black p-4 sm:p-8" : "flex flex-col gap-3 fit:min-h-0"}
+        >
           <div
+            ref={videoBox}
             className={`group relative w-full overflow-hidden bg-black ${
-              videoUrl ? (fullscreen ? "min-h-0 flex-1" : "aspect-video rounded-xl border border-line") : "h-44 rounded-xl border border-line"
+              videoUrl
+                ? fullscreen
+                  ? "min-h-0 flex-1"
+                  : `aspect-video rounded-xl border border-line ${fit ? "fit:min-h-0" : ""}`
+                : "h-44 shrink-0 rounded-xl border border-line"
             }`}
           >
             {videoUrl ? (
@@ -258,7 +329,7 @@ export function ResultsView({
                   src={videoUrl}
                   className="h-full w-full cursor-pointer object-contain"
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   onClick={toggle}
                   onDoubleClick={() => toggleFullscreen(player.current, video.current)}
                   onLoadedMetadata={(e) => ready(e.currentTarget)}
@@ -276,9 +347,18 @@ export function ResultsView({
                       return;
                     }
                     if (scrubbing.current) return;
+                    if (canvasOn.current) hideCanvasOnceShown(v);
                     timeRef.current = v.currentTime;
                     setTime(v.currentTime);
                   }}
+                />
+                <canvas
+                  ref={scrubCanvas}
+                  aria-hidden
+                  data-testid="scrub-canvas"
+                  data-scrub-frames={scrubState ? `${scrubState.built}/${scrubState.total}${scrubState.done ? " done" : ""}` : undefined}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                  style={{ visibility: "hidden" }}
                 />
                 <VideoControls
                   video={video}
@@ -302,18 +382,21 @@ export function ResultsView({
               </div>
             )}
           </div>
-          <FightTimeline
-            fights={fights}
-            duration={duration}
-            time={time}
-            selected={selected?.id ?? null}
-            onScrubStart={scrubStart}
-            onScrub={scrub}
-            onScrubEnd={scrubEnd}
-            onSelect={setSelectedId}
-          />
+          <div className="shrink-0">
+            <FightTimeline
+              fights={fights}
+              duration={duration}
+              time={time}
+              selected={selected?.id ?? null}
+              onScrubStart={scrubStart}
+              onScrub={scrub}
+              onScrubEnd={scrubEnd}
+              onSelect={setSelectedId}
+              note={scrubNote}
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button type="button" onClick={toggle} className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-accent-ink">
             {playing ? "Pause" : "Play"}
           </button>
@@ -336,7 +419,7 @@ export function ResultsView({
             ))}
           </span>
         </div>
-        <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-3 sm:flex" aria-label="Keyboard shortcuts">
+        <p className="hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-3 sm:flex" aria-label="Keyboard shortcuts">
           <span>
             <Kbd>←</Kbd> <Kbd>→</Kbd> 1 s
           </span>
@@ -350,53 +433,30 @@ export function ResultsView({
             <Kbd>Space</Kbd> play / pause
           </span>
         </p>
-        {feedback &&
-          (problemTarget ? (
-            <MisreadForm
-              key={problemTarget.kind === "fight" ? problemTarget.fightId : problemTarget.kind}
-              setup={feedback}
-              target={problemTarget}
-              onClose={() => setProblemTarget(null)}
-              onSent={(r) => {
-                sent(r);
-                setProblemTarget(null);
-                setProblemOpen(false);
-                setProblemSent(true);
-              }}
-            />
-          ) : problemOpen ? (
-            <ProblemChooser
-              at={Math.round(time * 10) / 10}
-              fights={fightsHere}
-              onPick={(t) => {
+        {feedback && (
+          <p className="shrink-0 text-xs text-text-3">
+            {problemSent && <span className="text-accent">Reported, thanks. </span>}
+            Did your analysis misread something?{" "}
+            <button
+              type="button"
+              onClick={() => {
                 pause();
-                setProblemTarget(t);
+                setProblemOpen(true);
               }}
-              onClose={() => setProblemOpen(false)}
-            />
-          ) : (
-            <p className="text-xs text-text-3">
-              {problemSent && <span className="text-accent">Reported, thanks. </span>}
-              Did your analysis misread something?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  pause();
-                  setProblemOpen(true);
-                }}
-                className="font-medium text-text-2 underline hover:text-text"
-                data-testid="report-problem"
-              >
-                Report a problem here
-              </button>
-              , such as a missed fight or a falsely flagged enemy.
-            </p>
-          ))}
+              className="font-medium text-text-2 underline hover:text-text"
+              data-testid="report-problem"
+            >
+              Report a problem here
+            </button>
+            , such as a missed fight or a falsely flagged enemy.
+          </p>
+        )}
+        {note && <p className="shrink-0 text-[11px] text-text-3">{note}</p>}
       </div>
 
-      <div className="min-w-0">
+      <div className={`min-w-0 ${fit ? "fit:flex fit:min-h-0 fit:flex-col" : ""}`}>
         {tabs && (
-          <div role="tablist" aria-label="Analysis" className="mb-4 flex gap-1 rounded-lg border border-line bg-surface p-1">
+          <div role="tablist" aria-label="Analysis" className="mb-3 flex shrink-0 gap-1 rounded-lg border border-line bg-surface p-1">
             <TabButton active={tab === "fights"} onClick={() => setTab("fights")} testId="tab-fights">
               Fights
               <span className={`ml-1.5 rounded px-1.5 text-xs tabular ${tab === "fights" ? "bg-black/15" : "bg-surface-2"}`}>{fights.length}</span>
@@ -406,9 +466,9 @@ export function ResultsView({
             </TabButton>
           </div>
         )}
-        <div className="space-y-5" hidden={tabs && tab !== "fights"} role={tabs ? "tabpanel" : undefined}>
+        <div className={`space-y-4 ${panel}`} hidden={tabs && tab !== "fights"} role={tabs ? "tabpanel" : undefined} data-testid="fights-panel">
           {fights.length > 1 && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fights">
+            <div className={`flex flex-wrap gap-1.5 ${fit ? "fit:sticky fit:top-0 fit:z-10 fit:bg-bg fit:pb-2" : ""}`} role="group" aria-label="Fights">
               {fights.map((f) => (
                 <button
                   key={f.id}
@@ -466,11 +526,57 @@ export function ResultsView({
           )}
         </div>
         {tabs && (
-          <div hidden={tab !== "work"} role="tabpanel" data-testid="work-panel">
+          <div className={panel} hidden={tab !== "work"} role="tabpanel" data-testid="work-panel">
             <p className="mb-3 text-sm text-text-3">From the fights in this clip, most important first.</p>
             {workOn}
           </div>
         )}
+      </div>
+      {feedback && (problemOpen || problemTarget) && (
+        <Dialog label="Report a problem" onClose={closeProblem}>
+          {problemTarget ? (
+            <MisreadForm
+              key={problemTarget.kind === "fight" ? problemTarget.fightId : problemTarget.kind}
+              setup={feedback}
+              target={problemTarget}
+              onClose={() => setProblemTarget(null)}
+              onSent={(r) => {
+                sent(r);
+                closeProblem();
+                setProblemSent(true);
+              }}
+            />
+          ) : (
+            <ProblemChooser at={Math.round(time * 10) / 10} fights={fightsHere} onPick={setProblemTarget} onClose={closeProblem} />
+          )}
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** A box over the page (Escape or a click outside closes it). */
+function Dialog({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-label={label} className="scroll-thin max-h-[88dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-xl bg-surface">
+        {children}
       </div>
     </div>
   );

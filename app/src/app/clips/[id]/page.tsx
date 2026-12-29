@@ -32,11 +32,13 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
     .filter(Boolean)
     .join(" · ");
 
+  const showResults = clip.status === "done" && Boolean(report);
+
   return (
-    <Page>
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
+    <Page fit={showResults}>
+    <div className="flex flex-col gap-4 fit:min-h-0 fit:flex-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:basis-auto">
           {clip.batchId ? (
             <Link href={`/reports/${clip.batchId}`} className="text-sm text-text-3 hover:text-text">
               ← Report
@@ -46,8 +48,8 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
               ← My aim
             </Link>
           )}
-          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">{clip.originalName}</h1>
-          {meta && <p className="text-sm text-text-3 tabular">{meta}</p>}
+          <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight">{clip.originalName}</h1>
+          {meta && <p className="whitespace-nowrap text-sm text-text-3 tabular">{meta}</p>}
         </div>
         <button type="button" disabled className="rounded-md border border-line px-3 py-1.5 text-sm opacity-70" title="Sharing comes soon">
           Share <Soon />
@@ -82,7 +84,7 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
       {clip.status === "done" && report && (
         <>
           {report.stub && (
-            <p className="rounded-lg border border-warn/40 bg-surface px-3 py-2 text-sm text-text-2">
+            <p className="rounded-lg border border-warn/40 bg-surface px-3 py-1.5 text-sm text-text-2">
               <b className="text-warn">Test result.</b> The analysis engine isn&apos;t connected yet: this is the
               engine&apos;s sample fight, not a reading of your video. The timeline and graph show how your results will
               look.
@@ -92,7 +94,7 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
             <p className="text-sm text-text-3">The video was removed after the retention period; the analysis is kept.</p>
           )}
           {report.view === "spectating" && (
-            <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-text-2" data-testid="spectated-note">
+            <p className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-text-2" data-testid="spectated-note">
               This clip is someone else&apos;s view (you were spectating), so this is the aim of the player you watched, not yours. It
               isn&apos;t counted on My aim.
             </p>
@@ -103,15 +105,18 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
             duration={clip.durationS}
             fps={clip.fps}
             keys="page"
+            fit
             feedback={{ clipId: clip.id, trainingOptIn: prefs.trainingOptIn, reported: reported[clip.id] ?? [] }}
             workOn={<WorkOn issues={report.issues} hasRanking={report.hasRanking} />}
+            note={
+              report.stub ? null : (
+                <>
+                  Read by the AimStrat engine (beta), version {report.engineVersion}. A later version may read this clip
+                  differently.
+                </>
+              )
+            }
           />
-          {!report.stub && (
-            <p className="text-xs text-text-3">
-              Read by the AimStrat engine (beta), version {report.engineVersion}. A later version may read this clip
-              differently.
-            </p>
-          )}
         </>
       )}
     </div>
