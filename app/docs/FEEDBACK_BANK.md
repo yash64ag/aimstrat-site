@@ -18,8 +18,14 @@ the owner's training pages (`src/lib/feedback-kinds.ts`):
 | The end of the fight | the kill, or when the fight ended, is wrong |
 | Anything else | something else (a description is then required) |
 
-Under the timeline: **Did the engine miss a fight? Report one at X s** (the video's current time).
-A description is required.
+Under the timeline: **Did your analysis misread something? Report a problem here.** It opens at the
+video's current moment and offers:
+
+- each fight under the playhead (the checklist above: a falsely flagged enemy is "not a live enemy");
+- **a fight is missing here** (`missed_fight`);
+- **something else** at this moment (`moment_other`).
+
+The last two need a description.
 
 A reported fight shows ⚑ on its tab. The form offers to turn on training use if it's off.
 
@@ -73,8 +79,9 @@ The **Download approved training points (JSON)** link on the bank page, or
 }
 ```
 
-A missed fight has `fight_id`, `fight_index` and `fight` as `null`, `from_s` = `to_s` = the moment,
-and `kinds: ["missed_fight"]`.
+A report at a moment of the video (not about one fight) has `fight_id`, `fight_index` and `fight` as
+`null`, and `from_s` = `to_s` = the moment. Its `kinds` is `["missed_fight"]` for a fight the engine
+didn't find, or `["moment_other"]` for something else wrong there (the description says what).
 
 ## Still to build: the training step (engine repo)
 

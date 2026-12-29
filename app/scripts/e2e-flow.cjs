@@ -97,6 +97,28 @@ const log = (...a) => console.log('•', ...a);
   await p.getByRole('button', { name: 'Play fight 1' }).click();
   await p.waitForTimeout(1500);
   log('video time after Play fight 1:', await vid.evaluate(v => v.currentTime.toFixed(2)));
+  // The fight timeline is the one to scrub with: press anywhere and drag; keys move the playhead.
+  await vid.evaluate(v => v.pause());
+  log('browser controls on the video:', await vid.evaluate(v => v.controls), '| own control bar:', await p.locator('[data-testid=player-toggle]').count());
+  const tl = p.locator('[data-testid=timeline]').first();
+  const tb = await tl.boundingBox();
+  const vdur = await vid.evaluate(v => v.duration);
+  await p.mouse.move(tb.x + tb.width * 0.2, tb.y + tb.height / 2);
+  await p.mouse.down();
+  for (let i = 1; i <= 10; i++) { await p.mouse.move(tb.x + tb.width * (0.2 + i * 0.05), tb.y + tb.height / 2); await p.waitForTimeout(16); }
+  await p.mouse.up();
+  await p.waitForTimeout(500);
+  log('dragged the timeline from 20% to 70%: video at', Math.round((await vid.evaluate(v => v.currentTime)) / vdur * 100) + '%');
+  const before = await vid.evaluate(v => v.currentTime);
+  await p.keyboard.press('ArrowLeft');
+  await p.waitForTimeout(400);
+  log('← moved the video back', (before - await vid.evaluate(v => v.currentTime)).toFixed(2), 's');
+  await p.keyboard.press('.');
+  await p.waitForTimeout(400);
+  log('. stepped forward', ((await vid.evaluate(v => v.currentTime)) - before + 1).toFixed(3), 's (one frame at 60 fps is 0.017)');
+  await p.getByRole('tab', { name: 'What to work on' }).first().click();
+  log('What to work on tab shows its panel:', await p.locator('[data-testid=work-panel]').first().isVisible());
+  await p.getByRole('tab', { name: /Fights/ }).first().click();
   await p.screenshot({ path: SP + '/shots/app-results.png', fullPage: true });
 
   // 6. list, settings, email
@@ -156,7 +178,9 @@ const log = (...a) => console.log('•', ...a);
   await card.locator('[data-testid=misread-send]').click();
   await card.getByText('Reported.').waitFor();
   log('fight reported; tab flag shown:', await card.getByText('Reported.').isVisible());
-  await card.locator('[data-testid=missed-fight]').click();
+  await card.locator('[data-testid=report-problem]').click();
+  log('report a problem offers:', (await card.locator('[data-testid=problem-chooser] button[data-testid]').allInnerTexts()).map(t => t.split('\n')[0]).join(' / '));
+  await card.locator('[data-testid=problem-missed]').click();
   await card.locator('[data-testid=misread-description]').fill('An enemy peeked from the left here.');
   await card.locator('[data-testid=misread-send]').click();
   await card.getByText('Reported, thanks.').waitFor();

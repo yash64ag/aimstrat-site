@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { FIGHT_REPORT_STATUSES, type FightReportStatus } from "@/lib/db/schema";
 import { type BankItem, bankCounts, listBank } from "@/lib/feedback";
-import { NOT_A_FIGHT_KINDS, kindLabel } from "@/lib/feedback-kinds";
+import { MOMENT_OTHER, NOT_A_FIGHT_KINDS, kindLabel } from "@/lib/feedback-kinds";
 import { currentUser } from "@/lib/session";
 import { review } from "./actions";
 
@@ -51,7 +51,11 @@ function Item({ r }: { r: BankItem }) {
       </div>
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="font-semibold">{missed ? `Missed fight at ${r.fromS.toFixed(1)} s` : `Fight ${r.fightIndex}, ${r.fromS.toFixed(2)}–${r.toS.toFixed(2)} s`}</span>
+          <span className="font-semibold">
+            {missed
+              ? `${r.kinds.includes(MOMENT_OTHER) ? "Something wrong" : "Missed fight"} at ${r.fromS.toFixed(1)} s`
+              : `Fight ${r.fightIndex}, ${r.fromS.toFixed(2)}–${r.toS.toFixed(2)} s`}
+          </span>
           {notAFight && <span className="rounded-full bg-danger/15 px-2 py-0.5 text-xs font-medium text-danger">Not a fight</span>}
           <span className="text-xs text-text-3">
             {r.clipName} · {r.email} · {when(r.createdAt)}

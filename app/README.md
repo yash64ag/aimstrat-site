@@ -34,9 +34,10 @@ yet (`docs/DEPLOY.md`).
 4. **Queue and worker**: a job per clip in Postgres; a GPU worker claims it over HTTP, reports
    progress, and posts the engine's result. The player's page updates by itself and they get an
    email.
-5. **Results** (`/app/clips/<id>`): the clip with a fight timeline; per fight, the gap graph kept in
-   step with the video (click to jump), the engine's sentences, the three phases in numbers, every
-   move and where it landed; "what to work on" for the clip.
+5. **Results** (`/app/clips/<id>`): the clip with its own controls and the fight timeline as the one
+   to scrub with (drag anywhere, arrow keys); in a Fights tab, per fight, the gap graph kept in step
+   with the video (click to jump), the engine's sentences, the three phases in numbers, every move
+   and where it landed; "what to work on" for the clip in the second tab.
 6. **Across clips**: "what to work on" ranked over all clips (`/app`) and each issue's share of
    fights over time (`/app/progress`).
 7. **Privacy** (`/app/settings`, `/privacy`): delete a clip or the account, training use opt-in

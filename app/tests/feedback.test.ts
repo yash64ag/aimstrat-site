@@ -63,6 +63,15 @@ describe("misread reports and the feedback bank", () => {
     expect(items[0]).toMatchObject({ fightIndex: null, fromS: 3.2, toS: 3.2, kinds: ["missed_fight"], trainingAllowed: true });
   });
 
+  it("takes something else wrong at a moment of the video, said in the description", async () => {
+    const u = await newUser();
+    const c = await doneClip(u);
+    await expect(reportFight(u, c, { at: 2.5, kinds: ["moment_other"], description: "" })).rejects.toMatchObject({ status: 400 });
+    await reportFight(u, c, { at: 2.5, kinds: ["moment_other"], description: "The fight ends before the enemy died." });
+    const items = (await listBank("new")).filter((i) => i.clipId === c);
+    expect(items[0]).toMatchObject({ fightIndex: null, fromS: 2.5, kinds: ["moment_other"] });
+  });
+
   it("refuses a report on a clip that has no analysis yet", async () => {
     const u = await newUser();
     const c = await doneClip(u);

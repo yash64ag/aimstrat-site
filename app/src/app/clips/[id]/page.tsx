@@ -101,12 +101,11 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
             report={report}
             videoUrl={videoUrl}
             duration={clip.durationS}
+            fps={clip.fps}
+            keys="page"
             feedback={{ clipId: clip.id, trainingOptIn: prefs.trainingOptIn, reported: reported[clip.id] ?? [] }}
+            workOn={<WorkOn issues={report.issues} hasRanking={report.hasRanking} />}
           />
-          <section className="max-w-3xl">
-            <h2 className="mb-3 text-lg font-semibold">What to work on, in this clip</h2>
-            <WorkOn issues={report.issues} hasRanking={report.hasRanking} />
-          </section>
           {!report.stub && (
             <p className="text-xs text-text-3">
               Read by the AimStrat engine (beta), version {report.engineVersion}. A later version may read this clip

@@ -1,4 +1,4 @@
-# Where we are (updated 2026-12-27)
+# Where we are (updated 2026-12-29)
 
 A short catch-up for the start of the next session. The full list of what's left, with costs and
 times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
@@ -28,7 +28,8 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
   analysed, labelled "Spectated view", and kept out of the player's own numbers. Needs the engine
   redeployed on Modal (below). How accurate the engine is on spectated views hasn't been checked.
 - **Report a misread (2026-12-27).** Under each fight: "⚑ Report a misread", with the issue types
-  from the training pages and "what actually happened". Under the timeline: report a missed fight.
+  from the training pages and "what actually happened". Under the timeline: report a problem at
+  the current moment (a fight read wrong, a missing fight, or something else).
   Reports land in the feedback bank at `/admin/feedback`, where the owner approves or rejects them.
   Approved reports from players who allow training use can be downloaded as training points. Turning
   them into engine training is the next piece (`FEEDBACK_BANK.md`).
@@ -37,6 +38,17 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
   problems are cards with a meter showing in how many fights each showed up.
 - **Discord sign-in is on (2026-12-27)** and works. A refused Discord sign-in says why on the
   sign-in page; a new account needs a verified email on Discord; Settings shows "Discord (linked)".
+- **A reworked clip player (2026-12-29), waiting for the owner's approval.** The fight timeline is
+  now the only timeline:
+  - press anywhere on it (or grab the playhead) and drag; a click inside a fight lands on that moment;
+  - the browser's own video controls are replaced by our bar (play, time, volume, full screen, and a
+    ⋮ menu with speed, picture in picture and download), and full screen keeps the timeline;
+  - keys: ← → 1 s, Shift 5 s, , . one frame, Space or K play, F full screen, M mute (at once on the
+    clip's page, elsewhere after clicking into the player);
+  - the video stays pinned below the header; Fights and What to work on are tabs beside it;
+  - "Did your analysis misread something? Report a problem here" offers the fight under the playhead,
+    a missing fight, or something else at that moment (new kind `moment_other`);
+  - the clip guide says to trim out walking, buying and waiting, keeping about 2 s before each fight.
 - **Working towards a public release (2026-12-27), still closed.** The owner wants a real release
   that anyone can use and buy, not a beta. **The plan is `LAUNCH_CHECKLIST.md`:** the owner's
   decisions (pricing first) with Claude's recommendations, what's left to build, the owner's tasks,

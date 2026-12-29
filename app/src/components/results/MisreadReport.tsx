@@ -12,7 +12,7 @@ export type FeedbackSetup = {
   reported: { fightId: string | null; fromS: number }[];
 };
 
-type Target = { kind: "fight"; fightId: string; index: number } | { kind: "missed"; at: number };
+export type Target = { kind: "fight"; fightId: string; index: number } | { kind: "missed"; at: number } | { kind: "moment"; at: number };
 
 /**
  * The report form: for a fight the engine read, what's wrong with it (the same things the owner
@@ -36,23 +36,24 @@ export function MisreadForm({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const missed = target.kind === "missed";
+  const atMoment = target.kind !== "fight"; // a moment of the video, not one fight
 
   const toggle = (code: string) => setKinds((k) => (k.includes(code) ? k.filter((x) => x !== code) : [...k, code]));
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!missed && kinds.length === 0) return setError("Tick at least one thing that's wrong.");
-    if ((missed || kinds.includes("other")) && description.trim().length < 3) return setError("Say what happened in the box.");
+    if (!atMoment && kinds.length === 0) return setError("Tick at least one thing that's wrong.");
+    if ((atMoment || kinds.includes("other")) && description.trim().length < 3) return setError("Say what happened in the box.");
     setSending(true);
     try {
       const res = await fetch(`/api/clips/${setup.clipId}/reports`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          missed
-            ? { at: target.at, description, allowTraining }
-            : { fightId: target.fightId, kinds, description, allowTraining },
+          target.kind === "fight"
+            ? { fightId: target.fightId, kinds, description, allowTraining }
+            : { at: target.at, kinds: [missed ? "missed_fight" : "moment_other"], description, allowTraining },
         ),
       });
       if (!res.ok) {
@@ -60,7 +61,7 @@ export function MisreadForm({
         setError(b.error ?? "The report couldn't be sent. Try again.");
         return;
       }
-      onSent({ fightId: missed ? null : target.fightId, fromS: missed ? target.at : 0 });
+      onSent(target.kind === "fight" ? { fightId: target.fightId, fromS: 0 } : { fightId: null, fromS: target.at });
     } catch {
       setError("The report couldn't be sent: check your connection and try again.");
     } finally {
@@ -72,16 +73,22 @@ export function MisreadForm({
     <form onSubmit={send} className="space-y-4 rounded-xl border border-line bg-surface-2 p-4" data-testid="misread-form">
       <div>
         <p className="font-semibold">
-          {missed ? `A fight the engine missed, at ${target.at.toFixed(1)} s` : `What did the engine get wrong in fight ${target.index}?`}
+          {target.kind === "fight"
+            ? `What did the engine get wrong in fight ${target.index}?`
+            : missed
+              ? `A fight the engine missed, at ${target.at.toFixed(1)} s`
+              : `Something else the engine got wrong, at ${target.at.toFixed(1)} s`}
         </p>
         <p className="text-sm text-text-2">
-          {missed
-            ? "Say what happened here: who you fought and roughly how long it lasted."
-            : "Tick everything that applies, then say what really happened."}
+          {target.kind === "fight"
+            ? "Tick everything that applies, then say what really happened."
+            : missed
+              ? "Say what happened here: who you fought and roughly how long it lasted."
+              : "Say what's wrong at this moment."}
         </p>
       </div>
 
-      {!missed && (
+      {!atMoment && (
         <div className="grid gap-4 sm:grid-cols-2">
           {FEEDBACK_GROUPS.map((g) => (
             <fieldset key={g.title} className="space-y-1.5">
@@ -104,7 +111,7 @@ export function MisreadForm({
       )}
 
       <label className="block">
-        <span className="text-sm font-medium">{missed ? "What happened here?" : "What actually happened?"}</span>
+        <span className="text-sm font-medium">{atMoment ? "What happened here?" : "What actually happened?"}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -113,7 +120,9 @@ export function MisreadForm({
           placeholder={
             missed
               ? "e.g. An enemy peeked from the left and I flicked to them, but no fight shows here."
-              : "e.g. That was a Sova recon dart, not an enemy. / The flick ended on the head, not under it."
+              : atMoment
+                ? "e.g. The fight on the timeline ends before the enemy died."
+                : "e.g. That was a Sova recon dart, not an enemy. / The flick ended on the head, not under it."
           }
           className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm placeholder:text-text-3"
           data-testid="misread-description"
@@ -213,6 +222,72 @@ export function FightReportBox({
       >
         <span aria-hidden>⚑</span>
         {thanks || reported ? "Report something else" : "Report a misread"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * "Report a problem" at the current moment of the video: what kind of problem, then the matching
+ * form. Fights under the playhead are offered first (a falsely flagged enemy is one of those), then a
+ * fight the engine missed, then anything else. Follows the playhead while open.
+ */
+export function ProblemChooser({
+  at,
+  fights,
+  onPick,
+  onClose,
+}: {
+  at: number;
+  fights: { id: string; index: number }[];
+  onPick: (t: Target) => void;
+  onClose: () => void;
+}) {
+  const choices: { key: string; title: string; text: string; target: Target; testId: string }[] = [
+    ...fights.map((f) => ({
+      key: f.id,
+      title: `Something about fight ${f.index}`,
+      text: "It isn't a real enemy, it's a teammate, the head is in the wrong place, a move is wrong, or the kill is wrong.",
+      target: { kind: "fight" as const, fightId: f.id, index: f.index },
+      testId: "problem-fight",
+    })),
+    {
+      key: "missed",
+      title: "A fight is missing here",
+      text: "You fought someone at this moment, but no fight shows on the timeline.",
+      target: { kind: "missed", at },
+      testId: "problem-missed",
+    },
+    {
+      key: "other",
+      title: "Something else",
+      text: "Anything else the analysis got wrong at this moment.",
+      target: { kind: "moment", at },
+      testId: "problem-other",
+    },
+  ];
+  return (
+    <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-4" data-testid="problem-chooser">
+      <div>
+        <p className="font-semibold">What did the analysis get wrong at {at.toFixed(1)} s?</p>
+        <p className="text-sm text-text-2">Move the timeline to the moment it happens, then pick what&apos;s wrong.</p>
+      </div>
+      <div className="grid gap-2">
+        {choices.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => onPick(c.target)}
+            data-testid={c.testId}
+            className="rounded-lg border border-line bg-surface px-3 py-2.5 text-left hover:border-text-3 hover:bg-bg"
+          >
+            <span className="block text-sm font-semibold">{c.title}</span>
+            <span className="block text-xs text-text-3">{c.text}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onClose} className="rounded-md border border-line px-3 py-1.5 text-sm">
+        Cancel
       </button>
     </div>
   );

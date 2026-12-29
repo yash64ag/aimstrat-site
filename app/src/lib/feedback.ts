@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 import { type FightReportStatus, clip, fightReport, preferences, result, user } from "@/lib/db/schema";
 import { readRawClipResult } from "@/lib/engine/raw";
 import { ClipError } from "@/lib/errors";
-import { DESCRIPTION_MAX, FIGHT_KINDS, MISSED_FIGHT } from "@/lib/feedback-kinds";
+import { DESCRIPTION_MAX, FIGHT_KINDS, MISSED_FIGHT, MOMENT_OTHER } from "@/lib/feedback-kinds";
 import { setPrefs } from "@/lib/preferences";
 import type { CurrentUser } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
@@ -49,7 +49,8 @@ export async function reportFight(u: CurrentUser, clipId: string, input: ReportI
     const end = c.durationS ?? raw.clip?.duration_s ?? Infinity;
     if (!Number.isFinite(at) || at < 0 || at > end + 1) throw new ClipError("Pick a moment in the clip.");
     if (description.length < 3) throw new ClipError("Say what happened at this moment.");
-    row = { fightId: null, fightIndex: null, fromS: at, toS: at, kinds: [MISSED_FIGHT], fight: null };
+    const kind = input.kinds.includes(MOMENT_OTHER) ? MOMENT_OTHER : MISSED_FIGHT;
+    row = { fightId: null, fightIndex: null, fromS: at, toS: at, kinds: [kind], fight: null };
   }
   if (input.allowTraining) await setPrefs(u.id, { trainingOptIn: true });
   const id = crypto.randomUUID();

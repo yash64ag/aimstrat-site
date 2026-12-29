@@ -199,12 +199,16 @@ Someone under 18 has to add a parent or guardian, who becomes responsible for it
       turn on **Successful payments**, so each player gets a receipt.
     - Optional: your logo and colour at
       [dashboard.stripe.com/settings/branding](https://dashboard.stripe.com/settings/branding).
-11. **Tax** (your job with Stripe, D3). Stripe takes the money but doesn't file taxes.
-    - Ask an accountant where you need to register for sales tax or VAT, and how AimStrat's income is
-      taxed for you.
-    - Optional: Stripe Tax works out and adds the right tax at checkout (0.5% a payment). Turn it on at
-      [dashboard.stripe.com/settings/tax](https://dashboard.stripe.com/settings/tax), then add
-      `STRIPE_AUTOMATIC_TAX=true` to `app.env`.
+11. **Managed Payments on the real account** (decided D3b; sandbox settings don't carry over).
+    - Open [dashboard.stripe.com/settings/managed-payments](https://dashboard.stripe.com/settings/managed-payments)
+      outside the sandbox, review the terms and pricing, and follow its activation steps
+      ([Stripe's help](https://support.stripe.com/questions/get-started-with-stripe-managed-payments)).
+    - Refund requests: **Email me for approval** (you have 48 hours to answer each one).
+    - Preset tax category: **Software as a service (SaaS) - personal use**. The site sets this on its
+      own products too, the first time each is used.
+    - Include tax in prices: **No** (tax is added at checkout where it's owed).
+    - Stripe then registers, collects and files sales tax in the countries it covers. An accountant
+      still matters for your income tax.
 12. **Switch the site to real keys**, once Stripe has approved the account.
     - Leave the sandbox (account picker, back to your account).
     - At [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys), create or reveal the
@@ -220,6 +224,12 @@ Someone under 18 has to add a parent or guardian, who becomes responsible for it
       the site refuses the sandbox's events anyway.
     - From then on, a real card is charged. The money goes to your Stripe balance, then to your bank on
       the payout schedule. Stripe's first payout can take longer while it gets to know the account.
+13. **One real purchase without spending:** at
+    [dashboard.stripe.com/coupons](https://dashboard.stripe.com/coupons), create a coupon: 100% off,
+    duration **Once**, with a customer-facing code (e.g. `AIMTEST`) limited to 1 redemption. Get Pro,
+    enter the code on Stripe's page ($0 today), check Billing says Pro, then cancel from Manage
+    billing. If the code is refused, buy Pro with your own card instead ($9.99, not refunded) and
+    cancel.
 
 ## Before opening: the owner's part
 

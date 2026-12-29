@@ -112,11 +112,13 @@ export function ClipCard({ clip: c, startOpen = false, feedback }: { clip: CardC
               This clip is someone else&apos;s view (you were spectating), so this is the aim of the player you watched, not yours.
             </p>
           )}
-          <ResultsView report={r} videoUrl={c.videoUrl} duration={c.durationS} feedback={feedback} />
-          <div className="max-w-3xl">
-            <h3 className="mb-3 font-semibold">What to work on, in this clip</h3>
-            <WorkOn issues={r.issues} hasRanking={r.hasRanking} />
-          </div>
+          <ResultsView
+            report={r}
+            videoUrl={c.videoUrl}
+            duration={c.durationS}
+            feedback={feedback}
+            workOn={<WorkOn issues={r.issues} hasRanking={r.hasRanking} />}
+          />
           <Link href={`/clips/${c.id}`} className="inline-block text-sm text-text-2 underline">
             Open this clip on its own page
           </Link>

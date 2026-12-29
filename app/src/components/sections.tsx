@@ -38,7 +38,7 @@ export function ClipGuide() {
         {[
           "Your own first-person view",
           "MP4 or MOV",
-          `10 to 60 seconds of fighting (max ${config.MAX_CLIP_SECONDS} s a clip)`,
+          `Just the fights: trim out walking, buying and waiting, but keep about 2 seconds before each fight starts (max ${config.MAX_CLIP_SECONDS} s a clip)`,
           "OBS, Medal, Outplayed, NVIDIA or AMD replay",
           "Recording in OBS as MKV? File → Remux Recordings makes an MP4",
           "Avoid: spectator views, big facecam overlays, stream compilations",

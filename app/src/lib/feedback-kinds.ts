@@ -49,10 +49,15 @@ export const FEEDBACK_GROUPS: FeedbackGroup[] = [
 
 /** A fight the engine didn't find at all, reported at a moment of the video. */
 export const MISSED_FIGHT = "missed_fight";
+/** Something else wrong at a moment of the video, not tied to one fight (said in the description). */
+export const MOMENT_OTHER = "moment_other";
+/** What a report at a moment (not about one fight) can be. */
+export const MOMENT_KINDS = [MISSED_FIGHT, MOMENT_OTHER];
 
 const LABELS = new Map<string, string>([
   ...FEEDBACK_GROUPS.flatMap((g) => g.kinds.map((k) => [k.code, k.label] as [string, string])),
   [MISSED_FIGHT, "The engine missed a fight here"],
+  [MOMENT_OTHER, "Something else was wrong at this moment"],
 ]);
 
 export const FIGHT_KINDS = FEEDBACK_GROUPS.flatMap((g) => g.kinds.map((k) => k.code));
