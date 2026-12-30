@@ -38,7 +38,7 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
   problems are cards with a meter showing in how many fights each showed up.
 - **Discord sign-in is on (2026-12-27)** and works. A refused Discord sign-in says why on the
   sign-in page; a new account needs a verified email on Discord; Settings shows "Discord (linked)".
-- **A reworked clip player (2026-12-29), waiting for the owner's approval.** The fight timeline is
+- **A reworked clip player (2026-12-29), approved by the owner the same day (both rounds).** The fight timeline is
   now the only timeline:
   - press anywhere on it (or grab the playhead) and drag; a click inside a fight lands on that moment;
   - the browser's own video controls are replaced by our bar (play, time, volume, full screen, and a
@@ -55,6 +55,11 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
     Browsers that can't (no WebCodecs, or a codec they can't decode) seek as before. The clip page fills
     the screen: wider, less space on top, no footer on big screens, the video side and What to work on
     don't scroll, the Fights tab scrolls by itself. "Report a problem" opens in a dialog.
+  - **Third round (2026-12-30):** the clip page has Previous / Next buttons (with "Clip 2 of 6") that
+    step through the report's analysed clips (`clipNeighbours` in `src/lib/reports.ts`). A report page
+    is wider (88rem) and an open clip there is laid out like the clip page, fitting the screen below the
+    header (only its Fights tab scrolls; the page scrolls from anywhere else); opening a clip brings it
+    into view. Each clip's row has an "Open clip page" button.
 - **Working towards a public release (2026-12-27), still closed.** The owner wants a real release
   that anyone can use and buy, not a beta. **The plan is `LAUNCH_CHECKLIST.md`:** the owner's
   decisions (pricing first) with Claude's recommendations, what's left to build, the owner's tasks,

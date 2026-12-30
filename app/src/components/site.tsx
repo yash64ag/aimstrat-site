@@ -12,10 +12,14 @@ export const TABS = [
   [PLANS_LABEL, "/pricing"],
 ] as const;
 
-export function SiteHeader({ right, wide = false }: { right?: React.ReactNode; wide?: boolean }) {
+/** How wide a page's content runs: the usual, a report's (wider), the clip page's (widest). */
+export type Width = "normal" | "wider" | "widest";
+const MAX_W: Record<Width, string> = { normal: "max-w-6xl", wider: "max-w-[88rem]", widest: "max-w-[100rem]" };
+
+export function SiteHeader({ right, width = "normal" }: { right?: React.ReactNode; width?: Width }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-black/85 backdrop-blur">
-      <div className={`mx-auto flex h-14 items-center gap-3 px-4 sm:px-6 ${wide ? "max-w-[100rem]" : "max-w-6xl"}`}>
+      <div className={`mx-auto flex h-14 items-center gap-3 px-4 sm:px-6 ${MAX_W[width]}`}>
         <Wordmark />
         <span className="hidden sm:inline">
           <BetaBadge />
@@ -122,20 +126,30 @@ export function PreviewBanner({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A page under the site's header. `fit` (the clip page): wider, less space on top, and on screens big
- * enough it fills the screen exactly, with no footer, so only what's inside it scrolls.
+ * A page under the site's header. `fit` (the clip page): widest, less space on top, and on screens big
+ * enough it fills the screen exactly, with no footer, so only what's inside it scrolls. `wider` (a
+ * report): wider than other pages and less space on top, so an open clip fits the screen.
  */
-export function Page({ children, fit = false }: { children: React.ReactNode; fit?: boolean }) {
+export function Page({ children, fit = false, wider = false }: { children: React.ReactNode; fit?: boolean; wider?: boolean }) {
   if (fit) {
     return (
       <>
-        <SiteHeader wide />
+        <SiteHeader width="widest" />
         <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-4 py-5 sm:px-6 fit:h-[calc(100dvh-3.5rem-1px)] fit:min-h-0 fit:flex-none fit:pb-4 fit:pt-4">
           {children}
         </main>
         <div className="fit:hidden">
           <SiteFooter />
         </div>
+      </>
+    );
+  }
+  if (wider) {
+    return (
+      <>
+        <SiteHeader width="wider" />
+        <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 sm:pb-16">{children}</main>
+        <SiteFooter />
       </>
     );
   }

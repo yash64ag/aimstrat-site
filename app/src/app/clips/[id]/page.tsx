@@ -8,6 +8,7 @@ import { Page, Soon } from "@/components/site";
 import { ClipError, clipStatus, clipWithReport } from "@/lib/clips";
 import { reportedFights } from "@/lib/feedback";
 import { getPrefs } from "@/lib/preferences";
+import { type ClipStep, clipNeighbours } from "@/lib/reports";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: "Clip", robots: { index: false } };
@@ -23,7 +24,11 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
     throw e;
   }
   const { clip, report, reportError, videoUrl } = data;
-  const [prefs, reported] = await Promise.all([getPrefs(user.id), reportedFights(user, [clip.id])]);
+  const [prefs, reported, around] = await Promise.all([
+    getPrefs(user.id),
+    reportedFights(user, [clip.id]),
+    clip.batchId ? clipNeighbours(user, clip.batchId, clip.id) : null,
+  ]);
   const meta = [
     clip.durationS ? `${clip.durationS.toFixed(1)} s` : null,
     clip.width && clip.height ? `${clip.width}×${clip.height}` : null,
@@ -51,6 +56,15 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
           <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight">{clip.originalName}</h1>
           {meta && <p className="whitespace-nowrap text-sm text-text-3 tabular">{meta}</p>}
         </div>
+        {around && around.total > 1 && (
+          <nav aria-label="Clips in this report" className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-sm" data-testid="clip-steps">
+            <Step to={around.prev} label="Previous" />
+            <span className="px-2.5 text-text-3 tabular">
+              Clip {around.number} of {around.total}
+            </span>
+            <Step to={around.next} label="Next" />
+          </nav>
+        )}
         <button type="button" disabled className="rounded-md border border-line px-3 py-1.5 text-sm opacity-70" title="Sharing comes soon">
           Share <Soon />
         </button>
@@ -100,6 +114,7 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
             </p>
           )}
           <ResultsView
+            key={clip.id}
             report={report}
             videoUrl={videoUrl}
             duration={clip.durationS}
@@ -121,6 +136,43 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
       )}
     </div>
     </Page>
+  );
+}
+
+/** The previous or next analysed clip in the report (clips that couldn't be analysed are skipped). */
+function Step({ to, label }: { to: ClipStep | null; label: "Previous" | "Next" }) {
+  const arrow = (
+    <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${label === "Next" ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m6 3.5 4.5 4.5L6 12.5" />
+    </svg>
+  );
+  const inside =
+    label === "Next" ? (
+      <>
+        Next {arrow}
+      </>
+    ) : (
+      <>
+        {arrow} Previous
+      </>
+    );
+  const shape = "inline-flex items-center gap-1 rounded-md px-2.5 py-1";
+  if (!to) {
+    return (
+      <span className={`${shape} text-text-3 opacity-50`} aria-disabled="true">
+        {inside}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={`/clips/${to.id}`}
+      title={`Clip ${to.number}: ${to.name}`}
+      className={`${shape} font-medium text-text-2 hover:bg-surface-2 hover:text-text`}
+      data-testid={label === "Next" ? "next-clip" : "prev-clip"}
+    >
+      {inside}
+    </Link>
   );
 }
 

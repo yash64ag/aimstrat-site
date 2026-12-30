@@ -47,7 +47,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
   const versions = [...new Set(reports.filter((r) => !r.stub).map((r) => r.engineVersion))];
 
   return (
-    <Page>
+    <Page wider>
       <div className="space-y-10">
         <header className="relative overflow-hidden rounded-2xl border border-line bg-surface">
           <div className="phase-glow absolute inset-0" aria-hidden />
@@ -143,7 +143,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
               <ClipCard
                 key={c.id}
                 startOpen={data.clips.length === 1}
-                clip={{ id: c.id, index: k + 1, name: c.name, status: c.status, durationS: c.durationS, reason: c.reason, report: c.report, videoUrl: c.videoUrl, videoDeleted: c.videoDeleted }}
+                clip={{ id: c.id, index: k + 1, name: c.name, status: c.status, durationS: c.durationS, fps: c.fps, reason: c.reason, report: c.report, videoUrl: c.videoUrl, videoDeleted: c.videoDeleted }}
                 feedback={{ clipId: c.id, trainingOptIn: prefs.trainingOptIn, reported: reported[c.id] ?? [] }}
               />
             ))}

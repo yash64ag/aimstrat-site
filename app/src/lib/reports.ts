@@ -105,6 +105,7 @@ export type ReportClip = {
   status: string;
   createdAt: Date;
   durationS: number | null;
+  fps: number | null;
   reason: string | null;
   report: ClipReport | null;
   videoUrl: string | null;
@@ -138,6 +139,7 @@ export async function reportWithClips(u: CurrentUser, id: string) {
       status: c.status,
       createdAt: c.createdAt,
       durationS: c.durationS,
+      fps: c.fps,
       reason: c.status === "rejected" ? c.rejectReason : c.status === "failed" ? c.error : null,
       report,
       videoUrl: report && !c.videoDeletedAt ? await storage.signGet(c.storageKey, 60 * 60 * 3) : null,
@@ -146,6 +148,30 @@ export async function reportWithClips(u: CurrentUser, id: string) {
   }
   const open = Date.now() - r.createdAt.getTime() < REPORT_OPEN_HOURS * 3600_000;
   return { id: r.id, createdAt: r.createdAt, open, clips };
+}
+
+export type ClipStep = { id: string; name: string; number: number };
+
+/**
+ * Where a clip sits in its report, for the clip page's previous and next buttons: its number (as the
+ * report page numbers the clips), how many clips the report has, and the nearest analysed clip on each
+ * side (clips that couldn't be analysed are skipped, so the buttons never lead to a dead end).
+ */
+export async function clipNeighbours(u: CurrentUser, reportId: string, clipId: string) {
+  const r = await ownReport(u, reportId);
+  const db = await getDb();
+  const rows = await db
+    .select({ id: clip.id, name: clip.originalName, status: clip.status })
+    .from(clip)
+    .where(eq(clip.batchId, r.id))
+    .orderBy(asc(clip.createdAt));
+  const at = rows.findIndex((c) => c.id === clipId);
+  const step = (k: number): ClipStep => ({ id: rows[k].id, name: rows[k].name, number: k + 1 });
+  let prev: ClipStep | null = null;
+  let next: ClipStep | null = null;
+  for (let k = at - 1; k >= 0 && !prev; k--) if (rows[k].status === "done") prev = step(k);
+  for (let k = at + 1; k < rows.length && !next; k++) if (rows[k].status === "done") next = step(k);
+  return { number: at + 1, total: rows.length, prev, next };
 }
 
 /** The player's reports, newest first, with how many clips each has and how many are finished. */

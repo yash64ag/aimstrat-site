@@ -29,8 +29,8 @@ const inFight = (f: Fight, t: number) => t >= f.from - 0.05 && t <= f.to + 0.05;
  *
  * Dragging the timeline shows frames built in the background (scrubFrames.ts), so it runs at the
  * screen's rate; the video itself seeks to the exact frame when the drag ends. With `fit` (the clip
- * page, on screens big enough), the view fills the height it's given: the video side doesn't scroll,
- * the Fights tab scrolls on its own.
+ * page, and an open clip in a report, on screens big enough), the view fills the height it's given:
+ * the video side doesn't scroll, the Fights tab scrolls on its own.
  */
 export function ResultsView({
   report,

@@ -90,7 +90,7 @@ const log = (...a) => console.log('•', ...a);
   const reportUrl = p.url();
   await p.getByText('Test result.').first().waitFor({ timeout: 30000 });
   log('report with one clip, opened:', await p.locator('[data-testid=report-clip]').count(), 'clip;', 'top problems listed:', await p.locator('[data-testid=top-problems] > li').count());
-  const clipUrl = BASE + (await p.getByRole('link', { name: 'Open this clip on its own page' }).getAttribute('href'));
+  const clipUrl = BASE + (await p.locator('[data-testid=open-clip-page]').getAttribute('href'));
   const vid = p.locator('video');
   await vid.evaluate(v => new Promise(r => v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
   log('video duration', await vid.evaluate(v => v.duration.toFixed(2)));
@@ -171,9 +171,23 @@ const log = (...a) => console.log('•', ...a);
   await p.waitForURL('**/reports/*');
   log('report: clips', await p.locator('[data-testid=report-clip]').count(), '| top problems', await p.locator('[data-testid=top-problems] > li').count(), '| held up', await p.locator('[data-testid=held-up] > li').count());
   await p.screenshot({ path: SP + '/shots/report.png', fullPage: true });
-  await p.locator('[data-testid=report-clip] button').nth(1).click();
+  await p.locator('[data-testid=toggle-clip]').nth(1).click();
   await p.locator('video').first().waitFor();
   await p.screenshot({ path: SP + '/shots/report-clip-open.png', fullPage: true });
+  // The clip's own page steps through the report's clips.
+  {
+    const q = await ctx.newPage();
+    await q.goto(BASE + (await p.locator('[data-testid=open-clip-page]').nth(1).getAttribute('href')));
+    const steps = q.locator('[data-testid=clip-steps]');
+    const before = (await steps.innerText()).replace(/\s+/g, ' ');
+    await q.locator('[data-testid=next-clip]').click();
+    await q.getByText(/Clip 3 of/).waitFor();
+    const after = (await steps.innerText()).replace(/\s+/g, ' ');
+    await q.locator('[data-testid=prev-clip]').click();
+    await q.getByText(/Clip 2 of/).waitFor();
+    log('clip page steps:', before, '→ next:', after, '→ previous: back to clip 2');
+    await q.close();
+  }
 
   // 9. report a misread fight and a missed one, then review them as the owner (ADMIN_EMAILS)
   const card = p.locator('[data-testid=report-clip]').nth(1);
