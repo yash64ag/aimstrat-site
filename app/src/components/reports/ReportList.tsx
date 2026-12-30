@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type ReportListItem = { id: string; createdAt: Date; clips: number; analysed: number; pending: number };
+export type ReportListItem = { id: string; createdAt: Date; clips: number; analysed: number; pending: number; href?: string };
 
 export const reportDate = (d: Date) =>
   `${d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`;
@@ -11,7 +11,7 @@ export function ReportList({ reports }: { reports: ReportListItem[] }) {
     <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {reports.map((r) => (
         <li key={r.id}>
-          <Link href={`/reports/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+          <Link href={r.href ?? `/reports/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
             <div className="min-w-0 flex-1">
               <div className="font-medium">
                 {r.clips} {r.clips === 1 ? "clip" : "clips"}

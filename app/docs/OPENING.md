@@ -27,7 +27,7 @@ Safety built into accounts:
 
 | Limit | Default (setting) | What it protects |
 |---|---|---|
-| Free plan clips per month | 3 (`MONTHLY_CLIP_LIMIT`) | GPU cost. Clips that fail the checks or that the engine can't read don't count. The month resets on the 1st (UTC). |
+| Free plan clips per month | 10 (`MONTHLY_CLIP_LIMIT`, the owner's call on 2026-12-30) | GPU cost. Clips that fail the checks or that the engine can't read don't count. The month resets on the 1st (UTC). |
 | Pro / Elite clips per month | 100 / 200 (`PRO_CLIPS_PER_MONTH`, `ELITE_CLIPS_PER_MONTH`) | Same, for paying players (the owner's numbers, 2026-12-27; Elite to be tweaked). Clips reset on the 1st for everyone, not on the renewal date. |
 | Free clips the whole site analyses per month | 80 (`MONTHLY_SITE_CLIP_BUDGET`, 0 = no limit) | **Your GPU bill.** At about 1¢ a clip, 80 stays inside Modal's free $1 a month. Only Free-plan clips count; paying players and admins are never stopped by it. Once reached, Free players see "Free uploads are full for this month". |
 | Accounts | no cap (`MAX_ACCOUNTS`, 0 = no cap) | A brake for launch day if needed. Past it, new players see "New accounts are paused for a little while". Invited and admin addresses don't count. |

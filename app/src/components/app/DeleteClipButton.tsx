@@ -16,7 +16,7 @@ export function DeleteClipButton({ clipId, name }: { clipId: string; name: strin
         setBusy(true);
         const r = await fetch(`/api/clips/${clipId}`, { method: "DELETE" });
         if (r.ok) {
-          router.push("/my-aim");
+          router.push("/reports");
           router.refresh();
         } else setBusy(false);
       }}

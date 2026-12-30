@@ -45,12 +45,14 @@ export async function startUpload(u: CurrentUser, input: { name: string; size: n
     throw new ClipError(
       `Free uploads are full for this month. They open again on ${dayAndMonth(usage.resetsOn)}, or straight away on a paid plan.`,
       429,
+      "site_full",
     );
   }
   if (usage.used >= usage.limit) {
     throw new ClipError(
       `You've used this month's ${clipCount(usage.limit)}. You get ${usage.limit} more on ${dayAndMonth(usage.resetsOn)}${usage.plan === "elite" ? "" : ", or more now with a bigger plan"}.`,
       429,
+      "out_of_clips",
     );
   }
 

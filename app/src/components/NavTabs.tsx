@@ -9,7 +9,8 @@ export function NavTabs({ tabs }: { tabs: readonly (readonly [string, string])[]
   return (
     <nav className="ml-auto hidden items-center gap-2 md:flex" aria-label="Main">
       {tabs.map(([label, href]) => {
-        const on = path === href || path.startsWith(href + "/");
+        // A clip's own page belongs to My reports.
+        const on = path === href || path.startsWith(href + "/") || (href === "/reports" && path.startsWith("/clips/"));
         return (
           <Link
             key={href}

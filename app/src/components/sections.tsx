@@ -98,7 +98,7 @@ export const BILLING_FAQ: [string, React.ReactNode][] = [
         ["Can I cancel anytime?", "Yes, from Billing. You keep your plan until the end of the period you paid for, and you won't be charged again."],
         ["Can I switch plan?", `Yes, from Billing. ${SWITCH_NOTE}`],
         ["Can I get a refund?", "No: payments aren't refunded, except where the law where you live requires it. The Free plan is there to try AimStrat on your own clips first."],
-        ["Is there a free trial?", "The Free plan is the trial: 3 clips a month, every fight read in full, for as long as you like."],
+        ["Is there a free trial?", `The Free plan is the trial: ${config.MONTHLY_CLIP_LIMIT} clips a month, every fight read in full, for as long as you like.`],
       ] as [string, React.ReactNode][])
     : []),
   ["Why are there limits?", "Every clip is analysed on a cloud GPU, which costs money. Limits keep the Free plan possible."],

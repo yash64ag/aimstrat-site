@@ -8,6 +8,7 @@ import { FightTimeline } from "./FightTimeline";
 import { GapGraph } from "./GapGraph";
 import { type FeedbackSetup, FightReportBox, MisreadForm, ProblemChooser, type Target } from "./MisreadReport";
 import { useScrubFrames } from "./scrubFrames";
+import { Dialog } from "@/components/Dialog";
 import { toggleFullscreen, VideoControls } from "./VideoControls";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
@@ -556,32 +557,6 @@ export function ResultsView({
 }
 
 /** A box over the page (Escape or a click outside closes it). */
-function Dialog({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div role="dialog" aria-modal="true" aria-label={label} className="scroll-thin max-h-[88dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-xl bg-surface">
-        {children}
-      </div>
-    </div>
-  );
-}
-
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
     <kbd className="inline-grid min-w-5 place-items-center rounded border border-line bg-surface-2 px-1 py-px font-sans text-[10px] font-medium text-text-2">

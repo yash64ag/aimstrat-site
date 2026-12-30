@@ -6,6 +6,7 @@ import { clip, type ClipStatus, emailDay, subscription, user } from "@/lib/db/sc
 import { isAdminEmail } from "@/lib/access";
 import { liveSubscription, planFor, planInfo, type PlanId } from "@/lib/plans";
 import type { CurrentUser } from "@/lib/session";
+import type { OutOfClipsInfo } from "@/components/app/OutOfClips";
 
 /*
  * The site's limits, counted in one place (docs/OPENING.md):
@@ -74,6 +75,21 @@ export async function usageFor(u: Pick<CurrentUser, "id" | "email">): Promise<Us
   const limit = admin || config.ACCESS_MODE === "closed" ? Infinity : planInfo(plan).clipsPerMonth;
   const siteFull = !admin && plan === "free" && (await siteClipsLeft()) <= 0;
   return { plan, used, limit, siteFull, resetsOn: nextMonthStart() };
+}
+
+const NEXT_PLAN: Record<PlanId, PlanId | null> = { free: "pro", pro: "elite", elite: null };
+
+/** What the out-of-uploads message says for this player (src/components/app/OutOfClips.tsx). */
+export function outOfClipsInfo(usage: Usage): OutOfClipsInfo {
+  const plan = planInfo(usage.plan);
+  const next = NEXT_PLAN[usage.plan] ? planInfo(NEXT_PLAN[usage.plan]!) : null;
+  return {
+    planName: plan.name,
+    limit: Number.isFinite(usage.limit) ? usage.limit : plan.clipsPerMonth,
+    resets: dayAndMonth(usage.resetsOn),
+    siteFull: usage.siteFull,
+    next: next ? { name: next.name, clips: next.clipsPerMonth } : null,
+  };
 }
 
 /** "1 clip", "5 clips" */

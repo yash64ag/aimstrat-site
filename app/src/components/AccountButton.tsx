@@ -37,6 +37,7 @@ export function AccountButton() {
       <div className="absolute right-0 z-40 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-surface py-1 text-sm shadow-2xl">
         <div className="truncate border-b border-line px-4 py-2.5 text-text-3">{u.email}</div>
         {[
+          ["My reports", "/reports"],
           ["My aim", "/my-aim"],
           ["Upload clips", "/upload"],
           ["Profile", "/profile"],

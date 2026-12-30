@@ -115,7 +115,7 @@ describe("prices and plans", () => {
   it("uses the owner's decided prices and clips by default", () => {
     Object.assign(config, saved);
     const [free, pro, elite] = plans();
-    expect([free.clipsPerMonth, pro.clipsPerMonth, elite.clipsPerMonth]).toEqual([3, 100, 200]);
+    expect([free.clipsPerMonth, pro.clipsPerMonth, elite.clipsPerMonth]).toEqual([10, 100, 200]);
     expect([pro.monthly, pro.yearly, elite.monthly, elite.yearly]).toEqual(["$9.99", "$89.99", "$19.99", "$159"]);
     expect(config.MIN_AGE).toBe(13);
   });

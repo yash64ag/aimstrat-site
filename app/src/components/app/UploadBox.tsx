@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { type OutOfClipsInfo, OutOfClipsDialog } from "@/components/app/OutOfClips";
 import { ACCEPT_ATTR, ACCEPTED_EXTENSIONS, checkFile, checkVideo, extensionOf, type ClipLimits } from "@/lib/upload/rules";
 
 /*
@@ -82,7 +83,7 @@ function readMeta(file: File): Promise<{ durationS: number | null; width: number
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error ?? `Request failed (${r.status})`), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(data.error ?? `Request failed (${r.status})`), { status: r.status, code: data.code as string | undefined });
   return data as T;
 }
 
@@ -143,8 +144,29 @@ function fromServer(c: ServerClip): Partial<Item> {
   return { state, progress: c.progress, stage: c.stage, ahead: c.ahead, message: c.reason ?? undefined };
 }
 
-export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPerReport: number }) {
+export function UploadBox({
+  limits,
+  maxPerReport,
+  clipsLeft = null,
+  limitInfo,
+}: {
+  limits: ClipLimits;
+  maxPerReport: number;
+  /** Clips the player may still upload this month when the page opened (null: no limit). */
+  clipsLeft?: number | null;
+  /** What the out-of-uploads pop-up says. */
+  limitInfo?: OutOfClipsInfo;
+}) {
   const [items, setItemsState] = useState<Item[]>([]);
+  // Clips added on this visit (the server's count at page load already has the earlier ones).
+  const addedHere = useRef(new Set<string>());
+  const [limitOpen, setLimitOpen] = useState(false);
+  const limitShown = useRef(false);
+  const showLimit = useCallback(() => {
+    if (limitShown.current || !limitInfo) return;
+    limitShown.current = true;
+    setLimitOpen(true);
+  }, [limitInfo]);
   const itemsRef = useRef<Item[]>([]);
   const files = useRef(new Map<string, File>());
   const aborts = useRef(new Map<string, AbortController>());
@@ -287,7 +309,9 @@ export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPer
           localStorage.setItem(fp, clipId);
         }
       } catch (e) {
-        patch(key, { state: (e as { status?: number }).status === 429 ? "refused" : "error", message: (e as Error).message });
+        const { status, code } = e as { status?: number; code?: string };
+        patch(key, { state: status === 429 ? "refused" : "error", message: (e as Error).message });
+        if (code === "out_of_clips" || code === "site_full") showLimit();
         return;
       }
 
@@ -361,7 +385,7 @@ export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPer
         aborts.current.delete(key);
       }
     },
-    [limits, patch, setReport],
+    [limits, patch, setReport, showLimit],
   );
 
   /** Uploads waiting clips one at a time, in the order they were added, until none is left. */
@@ -398,8 +422,13 @@ export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPer
       const inList = new Set(itemsRef.current.filter((i) => i.state !== "error").map((i) => i.key.split("#")[0]));
       const counted = itemsRef.current.filter((i) => !["refused", "rejected", "error"].includes(i.state)).length;
       let room = Math.max(0, maxPerReport - counted);
+      // This month's clips: those added on this visit that count (refused or rejected ones don't).
+      const usedHere = itemsRef.current.filter((i) => addedHere.current.has(i.key) && !["refused", "rejected"].includes(i.state)).length;
+      let monthRoom = clipsLeft === null ? Infinity : Math.max(0, clipsLeft - usedHere);
+      limitShown.current = false; // a new try: the pop-up may show again
       let dupes = 0;
       let over = 0;
+      let overMonth = 0;
       const fresh: Item[] = [];
       for (const f of list) {
         const fp = fingerprint(f);
@@ -409,24 +438,34 @@ export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPer
         }
         inList.add(fp);
         const key = `${fp}#${++counter.current}`;
+        if (isVideoName(f.name) && monthRoom <= 0) {
+          overMonth++;
+          continue;
+        }
         if (isVideoName(f.name) && room <= 0) {
           over++;
           continue;
         }
-        if (isVideoName(f.name)) room--;
+        if (isVideoName(f.name)) {
+          room--;
+          monthRoom--;
+          addedHere.current.add(key);
+        }
         files.current.set(key, f);
         fresh.push({ key, name: f.name, size: f.size, state: "waiting" });
       }
       const notes = [];
+      if (overMonth) notes.push(`${overMonth} ${overMonth === 1 ? "clip wasn't" : "clips weren't"} added: you're out of uploads for this month.`);
       if (over) notes.push(`${over} ${over === 1 ? "clip wasn't" : "clips weren't"} added: a report holds up to ${maxPerReport} clips. Start a new report for more.`);
       if (dupes) notes.push(`${dupes} ${dupes === 1 ? "clip is" : "clips are"} already in the list.`);
       if (otherFiles) notes.push(`${otherFiles} ${otherFiles === 1 ? "file that isn't" : "files that aren't"} MP4 or MOV left out.`);
       setNote(notes.length ? notes.join(" ") : null);
+      if (overMonth) showLimit();
       if (!fresh.length) return;
       setItems((all) => [...all, ...fresh]);
       void pump();
     },
-    [maxPerReport, pump, setItems],
+    [maxPerReport, clipsLeft, pump, setItems, showLimit],
   );
 
   const onDrop = (e: React.DragEvent) => {
@@ -476,6 +515,7 @@ export function UploadBox({ limits, maxPerReport }: { limits: ClipLimits; maxPer
 
   return (
     <div className="space-y-4">
+      {limitOpen && limitInfo && <OutOfClipsDialog info={limitInfo} onClose={() => setLimitOpen(false)} />}
       <div
         onDragOver={(e) => {
           e.preventDefault();

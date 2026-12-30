@@ -49,8 +49,8 @@ export default async function ClipPage({ params }: PageProps<"/clips/[id]">) {
               ← Report
             </Link>
           ) : (
-            <Link href="/my-aim" className="text-sm text-text-3 hover:text-text">
-              ← My aim
+            <Link href="/reports" className="text-sm text-text-3 hover:text-text">
+              ← My reports
             </Link>
           )}
           <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight">{clip.originalName}</h1>

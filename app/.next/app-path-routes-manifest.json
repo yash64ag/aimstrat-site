@@ -41,6 +41,7 @@
   "/privacy/page": "/privacy",
   "/profile/page": "/profile",
   "/reports/[id]/page": "/reports/[id]",
+  "/reports/page": "/reports",
   "/reset-password/page": "/reset-password",
   "/settings/page": "/settings",
   "/sign-in/page": "/sign-in",

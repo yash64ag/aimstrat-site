@@ -56,8 +56,8 @@ recommendation. Change any of them later in `/etc/aimstrat/app.env` or by asking
 
 | # | Decision | Claude's recommendation | Blocks |
 |---|---|---|---|
-| D1 | ~~Prices and clips per plan~~ **Decided 2026-12-27** | Free 3 clips. Pro **$9.99/month or $89.99/year**, 100 clips. Elite **$19.99/month or $159/year**, 200 clips (Elite to be tweaked later) | Done |
-| D2 | ~~What paid plans get beyond more clips~~ **Decided** | Pro and Elite add My aim (top issues across all clips) and progress over time | Done (B3 built) |
+| D1 | ~~Prices and clips per plan~~ **Decided 2026-12-27** | Free 3 clips (**10 from 2026-12-30**). Pro **$9.99/month or $89.99/year**, 100 clips. Elite **$19.99/month or $159/year**, 200 clips (Elite to be tweaked later) | Done |
+| D2 | ~~What paid plans get beyond more clips~~ **Decided** | Pro and Elite add My aim (top issues across all clips) and progress over time. **To revisit (owner, 2026-12-30):** which plan gets which feature, as My aim grows (`WHERE_WE_ARE.md`, Later) | Done (B3 built) |
 | D3 | ~~Payment provider~~ **Decided: Stripe** | Claude had recommended a merchant of record; the owner chose Stripe, so registering and filing sales tax and VAT is the owner's job (O11) | Done (B4 built) |
 | D4 | ~~Sell as yourself or as a business~~ **Decided 2026-12-27: yourself** | Stripe account as an individual; payouts to the owner's own bank account | Done |
 | D5 | ~~Free trial of Pro~~ **Decided: no trial** | The Free plan is the trial | Done |
@@ -72,7 +72,7 @@ recommendation. Change any of them later in `/etc/aimstrat/app.env` or by asking
 
 ### D1. Prices and clips per plan
 
-**Decided (2026-12-27):** Free 3 clips; Pro $9.99 a month or $89.99 a year, 100 clips; Elite
+**Decided (2026-12-27):** Free 3 clips (10 from 2026-12-30); Pro $9.99 a month or $89.99 a year, 100 clips; Elite
 $19.99 a month or $159 a year, 200 clips, to be tweaked later. These are the defaults in the code.
 What follows is the recommendation as it was put.
 

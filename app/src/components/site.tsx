@@ -8,6 +8,7 @@ export const PLANS_LABEL = "Plans";
 export const TABS = [
   ["See analysis", "/analysis"],
   ["Upload clips", "/upload"],
+  ["My reports", "/reports"],
   ["My aim", "/my-aim"],
   [PLANS_LABEL, "/pricing"],
 ] as const;
@@ -63,7 +64,7 @@ export function SiteFooter() {
           <Wordmark />
           <p className="text-text-3">High level aim analysis for Valorant, from a clip.</p>
         </div>
-        <FooterCol title="Product" links={[["See analysis", "/analysis"], ["Upload clips", "/upload"], ["My aim", "/my-aim"], [PLANS_LABEL, "/pricing"]]} />
+        <FooterCol title="Product" links={[["See analysis", "/analysis"], ["Upload clips", "/upload"], ["My reports", "/reports"], ["My aim", "/my-aim"], [PLANS_LABEL, "/pricing"]]} />
         <FooterCol title="Help" links={[["FAQ", "/#faq"], ["Clip guide", "/#clips"], ["Contact", "/contact"], ["Discord server", "/contact#discord"]]} />
         <FooterCol title="Legal" links={[["Privacy", "/privacy"], ["Terms", "/terms"]]} />
       </div>

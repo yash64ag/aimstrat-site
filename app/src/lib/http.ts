@@ -9,8 +9,8 @@ export function json(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export function problem(message: string, status: number): Response {
-  return json({ error: message }, status);
+export function problem(message: string, status: number, code?: string): Response {
+  return json(code ? { error: message, code } : { error: message }, status);
 }
 
 /** Mutating requests must come from the app's own pages (cookies are SameSite too). */
@@ -29,7 +29,7 @@ export function withUser(handler: (req: Request, user: CurrentUser) => Promise<R
     try {
       return await handler(req, user);
     } catch (e) {
-      if (e instanceof ClipError) return problem(e.message, e.status);
+      if (e instanceof ClipError) return problem(e.message, e.status, e.code);
       recordError(`${req.method} ${new URL(req.url).pathname}`, e);
       return problem("Something went wrong on our side.", 500);
     }
@@ -49,7 +49,7 @@ export function withWorker(handler: (req: Request) => Promise<Response>) {
     try {
       return await handler(req);
     } catch (e) {
-      if (e instanceof ClipError) return problem(e.message, e.status);
+      if (e instanceof ClipError) return problem(e.message, e.status, e.code);
       recordError(`worker ${new URL(req.url).pathname}`, e);
       return problem("Something went wrong on our side.", 500);
     }

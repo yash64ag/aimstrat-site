@@ -42,7 +42,7 @@ const schema = z.object({
   ACCESS_MODE: z.enum(["closed", "open"]).default("closed"),
   ALLOWED_EMAILS: list,
   ADMIN_EMAILS: list,
-  MONTHLY_CLIP_LIMIT: z.coerce.number().int().positive().default(3),
+  MONTHLY_CLIP_LIMIT: z.coerce.number().int().positive().default(10),
 
   // Limits once open (docs/OPENING.md). They protect the owner's costs and the free services the
   // site uses. Admins are never blocked by them (their clips still count toward the site's budget).

@@ -1,4 +1,4 @@
-# Where we are (updated 2026-12-29)
+# Where we are (updated 2026-12-30)
 
 A short catch-up for the start of the next session. The full list of what's left, with costs and
 times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
@@ -55,11 +55,25 @@ times, is in `LAUNCH_CHECKLIST.md`. The owner's decisions are in `DECISIONS.md`.
     Browsers that can't (no WebCodecs, or a codec they can't decode) seek as before. The clip page fills
     the screen: wider, less space on top, no footer on big screens, the video side and What to work on
     don't scroll, the Fights tab scrolls by itself. "Report a problem" opens in a dialog.
-  - **Third round (2026-12-30):** the clip page has Previous / Next buttons (with "Clip 2 of 6") that
+  - **Third round (2026-12-30, approved by the owner):** the clip page has Previous / Next buttons (with "Clip 2 of 6") that
     step through the report's analysed clips (`clipNeighbours` in `src/lib/reports.ts`). A report page
     is wider (88rem) and an open clip there is laid out like the clip page, fitting the screen below the
     header (only its Fights tab scrolls; the page scrolls from anywhere else); opening a clip brings it
     into view. Each clip's row has an "Open clip page" button.
+- **Free is 10 clips a month, and a new My reports tab (2026-12-30).**
+  - Free went from 3 to 10 clips a month (the default of `MONTHLY_CLIP_LIMIT`; the server's settings
+    don't set it, so nothing to change there). No ads or top-ups for now (see "Later" below).
+  - A player who runs out sees "You've run out of uploads": in place of the drop box when they open
+    Upload, and as a pop-up when they add more clips than they have left (or the server refuses one).
+    It shows the full meter, when the clips come back and an "Upgrade plan" button to Plans; on Elite
+    there's no upgrade, only the date. While closed nobody hits it (limits are off for invited players
+    and admins), so the owner can see it at `/upload?preview=out-of-uploads` and `/upload?preview=popup`
+    (admins only; nothing uploads in the pop-up preview).
+  - **My reports** (`/reports`), a new tab between Upload clips and My aim, lists every report and
+    every clip, with "New report" and the clips left this month. It also lights up on a clip's page.
+    Back links on report and clip pages, deleting a clip, and the account menu point there.
+  - **My aim** keeps only the player's aim across all clips: phase stats, what to work on, progress,
+    and the coming-soon tiles, with a link to My reports at the bottom.
 - **Working towards a public release (2026-12-27), still closed.** The owner wants a real release
   that anyone can use and buy, not a beta. **The plan is `LAUNCH_CHECKLIST.md`:** the owner's
   decisions (pricing first) with Claude's recommendations, what's left to build, the owner's tasks,
@@ -123,7 +137,7 @@ Do leftovers 1 and 2 together, since both need a Resend key.
 
 ## Then: the release plan, step by step
 
-`LAUNCH_CHECKLIST.md` Part 5 has the order. **Decided 2026-12-27:** prices (Free 3 clips; Pro $9.99 or
+`LAUNCH_CHECKLIST.md` Part 5 has the order. **Decided 2026-12-27:** prices (Free 10 clips, raised from 3 on 2026-12-30; Pro $9.99 or
 $89.99 a year, 100 clips; Elite $19.99 or $159 a year, 200 clips), My aim for paid plans, Stripe, and
 minimum age 13. **Built the same day, published 2026-12-28:** Stripe checkout, the webhook, Manage
 billing, and My aim held back on Free once checkout is open. Next up:
@@ -148,6 +162,25 @@ billing, and My aim held back on Free once checkout is open. Next up:
    - **Invite testers while staying closed:** add their emails to `ALLOWED_EMAILS`, and give them Pro
      from `/admin` once published.
    - **Training on approved misread reports** (B12, **cost flag:** GPU time per run).
+
+## Later: the owner's ideas, not built yet (noted 2026-12-30)
+
+- **Rewarded ads for extra Free clips.** Only after the owner has their SSN, Stripe is live and
+  AimStrat is open to players. The shape discussed: on the Upload page only, a Free player who is
+  out of clips can watch 2 short ads to get 1 more clip, a few times a month at most. Ad money comes
+  in at about what that clip costs on the GPU (roughly 0.4–0.7¢ per ad against about 1–3¢ per
+  clip), so it's a goodwill top-up, not income. Needs: an ad network for web rewarded ads (AppLixir
+  was the candidate, with server-side callbacks so the clip is granted by the server, not the page),
+  its tax form (W-9, the same SSN step), and Privacy updated (today it says no data is shared for
+  advertising).
+- **My aim becomes the home of the player's overall aim**: overall stats, problems and what's
+  holding up, the planned aim map and guide video, aim stats over time, and features kept for Pro
+  and Elite.
+- **Which plan gets which feature is still open.** Today Pro and Elite add My aim's top issues and
+  progress (held back on Free only once checkout is open). The owner will decide the split; nothing
+  changes until then.
+- **The "See analysis" tab** (the example analysis) seems redundant to the owner: to be removed or
+  rethought later. It's also what signed-out visitors are sent to from My aim and My reports.
 
 ## Housekeeping (when convenient)
 

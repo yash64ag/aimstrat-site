@@ -1,23 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OutOfClipsCard } from "@/components/app/OutOfClips";
 import { UploadBox } from "@/components/app/UploadBox";
 import { ReportList } from "@/components/reports/ReportList";
 import { Page, PageHead, PreviewBanner } from "@/components/site";
 import { ClipGuide } from "@/components/sections";
 import { config, limits } from "@/lib/config";
 import { listReports } from "@/lib/reports";
-import { clipCount, dayAndMonth, usageFor } from "@/lib/usage";
+import { currentUser } from "@/lib/session";
+import { clipCount, dayAndMonth, outOfClipsInfo, type Usage, usageFor } from "@/lib/usage";
 
 const PLAN_NAMES = { free: "Free", pro: "Pro", elite: "Elite" } as const;
-import { currentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Upload clips" };
 
-export default async function UploadPage() {
+export default async function UploadPage({ searchParams }: PageProps<"/upload">) {
   const user = await currentUser();
   const recent = user ? (await listReports(user)).slice(0, 5) : [];
-  const usage = user ? await usageFor(user) : null;
-  const outOfClips = usage ? usage.siteFull || usage.used >= usage.limit : false;
+  let usage: Usage | null = user ? await usageFor(user) : null;
+  // Admins can see what a Free player sees once out of clips: ?preview=out-of-uploads (the page as it
+  // opens) or ?preview=popup (the drop box, where adding a clip shows the pop-up; nothing uploads).
+  const { preview } = await searchParams;
+  const previewing = user?.isAdmin && usage && (preview === "out-of-uploads" || preview === "popup") ? preview : null;
+  if (previewing && usage) {
+    usage = { ...usage, plan: "free", limit: config.MONTHLY_CLIP_LIMIT, used: config.MONTHLY_CLIP_LIMIT, siteFull: false };
+  }
+  const outOfClips = usage && previewing !== "popup" ? usage.siteFull || usage.used >= usage.limit : false;
+  const clipsLeft = usage && Number.isFinite(usage.limit) ? Math.max(0, usage.limit - usage.used) : null;
   const resets = usage ? dayAndMonth(usage.resetsOn) : "";
   const open = config.ACCESS_MODE === "open";
   return (
@@ -37,23 +46,9 @@ export default async function UploadPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           {user && outOfClips ? (
-            <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface p-6 text-center" data-testid="upload-paused">
-              <p className="text-lg font-semibold">
-                {usage!.siteFull ? "Free uploads are full for this month" : `You've used this month's ${clipCount(usage!.limit)}`}
-              </p>
-              <p className="max-w-md text-sm text-text-2">
-                {usage!.siteFull
-                  ? `AimStrat has analysed all the Free clips it can this month. Uploads open again on ${resets}, or straight away on a paid plan.`
-                  : `You get ${usage!.limit} more on ${resets}. Your reports stay here in the meantime.`}
-              </p>
-              <p>
-                <Link href="/pricing" className="text-sm font-semibold text-accent">
-                  {usage!.plan === "elite" ? "See plans" : "Get more clips with a bigger plan →"}
-                </Link>
-              </p>
-            </div>
+            <OutOfClipsCard info={outOfClipsInfo(usage!)} />
           ) : user ? (
-            <UploadBox limits={limits} maxPerReport={config.MAX_CLIPS_PER_REPORT} />
+            <UploadBox limits={limits} maxPerReport={config.MAX_CLIPS_PER_REPORT} clipsLeft={clipsLeft} limitInfo={usage ? outOfClipsInfo(usage) : undefined} />
           ) : (
             <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line bg-surface p-6 text-center">
               <p className="text-lg font-semibold">Drop clips or a folder here</p>

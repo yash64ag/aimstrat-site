@@ -53,8 +53,8 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
           <div className="phase-glow absolute inset-0" aria-hidden />
           <div className="relative flex flex-wrap items-end gap-4 p-5 sm:p-7">
             <div className="min-w-0 flex-1">
-              <Link href="/my-aim" className="text-sm text-text-2 hover:text-text">
-                ← My aim
+              <Link href="/reports" className="text-sm text-text-2 hover:text-text">
+                ← My reports
               </Link>
               <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{watchedOnly ? "Aim report" : "Your aim report"}</h1>
               <p className="mt-1 text-sm text-text-2 tabular">{reportDate(data.createdAt)}</p>

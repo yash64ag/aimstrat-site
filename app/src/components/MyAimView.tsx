@@ -2,24 +2,12 @@ import Link from "next/link";
 import { IssueTrend } from "@/components/results/IssueTrend";
 import { PhaseStats } from "@/components/results/PhaseStats";
 import { WorkOn } from "@/components/results/WorkOn";
-import { ReportList, type ReportListItem } from "@/components/reports/ReportList";
 import { Soon } from "@/components/site";
 import { Tile } from "@/components/sections";
 import type { ClipReport } from "@/lib/engine/model";
 import { headlineStats } from "@/lib/engine/stats";
 import { combineIssues, issueTrends } from "@/lib/engine/summary";
 import { ISSUE_INFO } from "@/lib/engine/words";
-
-export type ClipListItem = { id: string; name: string; status: string; when: Date; href: string };
-
-const STATUS: Record<string, { label: string; tone: string }> = {
-  uploading: { label: "Upload not finished", tone: "text-warn" },
-  rejected: { label: "Couldn't be analysed", tone: "text-danger" },
-  queued: { label: "Waiting", tone: "text-text-2" },
-  analysing: { label: "Analysing", tone: "text-accent" },
-  done: { label: "Ready", tone: "text-accent" },
-  failed: { label: "Analysis failed", tone: "text-danger" },
-};
 
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -45,20 +33,19 @@ function Locked({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** My aim: the main page for a player with clips. Used with real data, and with example data as a preview. */
+/**
+ * My aim: the player's aim across all their clips (stats, top problems, progress). Reports and clips
+ * themselves are on My reports. Used with real data, and with example data as a preview.
+ */
 export function MyAimView({
   reports,
-  clips,
-  reportsList,
   preview = false,
   locked = false,
 }: {
   preview?: boolean;
   /** On the Free plan once paid plans can be bought: top issues and progress are for Pro and Elite. */
   locked?: boolean;
-  reportsList?: ReportListItem[];
   reports: { clipId: string; name: string; when: Date; report: ClipReport }[];
-  clips: ClipListItem[];
 }) {
   const issues = combineIssues(reports.map((r) => r.report));
   const trends = issueTrends(reports);
@@ -137,46 +124,11 @@ export function MyAimView({
         </Tile>
       </section>
 
-      {reportsList && reportsList.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <H2>Your reports</H2>
-            <Link href="/upload" className="text-sm font-semibold text-accent">
-              New report →
-            </Link>
-          </div>
-          <ReportList reports={reportsList} />
-        </section>
-      )}
-
-      <section>
-        <div className="mb-4 flex items-baseline justify-between gap-3">
-          <H2>Your clips</H2>
-          <Link href="/upload" className="text-sm font-semibold text-accent">
-            Upload clips →
-          </Link>
-        </div>
-        {clips.length ? (
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-            {clips.map((c) => (
-              <li key={c.id}>
-                <Link href={c.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{c.name}</div>
-                    <div className="text-xs text-text-3 tabular">
-                      {c.when.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}
-                    </div>
-                  </div>
-                  <span className={`shrink-0 text-sm font-medium ${STATUS[c.status]?.tone ?? ""}`}>
-                    {STATUS[c.status]?.label ?? c.status}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-text-2">No clips yet.</p>
-        )}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-sm text-text-2">
+        <span>Your reports and each clip&apos;s analysis are in My reports.</span>
+        <Link href={preview ? "/analysis" : "/reports"} className="font-semibold text-accent">
+          {preview ? "See an example analysis →" : "Go to My reports →"}
+        </Link>
       </section>
     </div>
   );

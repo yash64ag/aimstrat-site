@@ -41,6 +41,7 @@
   "/privacy/page": "app/privacy/page.js",
   "/profile/page": "app/profile/page.js",
   "/reports/[id]/page": "app/reports/[id]/page.js",
+  "/reports/page": "app/reports/page.js",
   "/reset-password/page": "app/reset-password/page.js",
   "/settings/page": "app/settings/page.js",
   "/sign-in/page": "app/sign-in/page.js",

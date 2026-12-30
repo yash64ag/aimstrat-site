@@ -128,7 +128,7 @@ const log = (...a) => console.log('•', ...a);
   await p.screenshot({ path: SP + '/shots/app-results.png', fullPage: true });
 
   // 6. list, settings, email
-  await p.goto(BASE + '/my-aim');
+  await p.goto(BASE + '/reports');
   await p.screenshot({ path: SP + '/shots/app-clips.png', fullPage: true });
   await p.goto(BASE + '/dev/outbox');
   log('outbox subjects:', (await p.locator('li .font-medium').allInnerTexts()).join(' / '));
@@ -144,7 +144,7 @@ const log = (...a) => console.log('•', ...a);
   await p.goto(clipUrl);
   log('clip page links back to', await p.getByRole('link', { name: '← Report' }).getAttribute('href'), '(report was', new URL(reportUrl).pathname + ')');
   await p.getByRole('button', { name: 'Delete clip' }).click();
-  await p.waitForURL(BASE + '/my-aim');
+  await p.waitForURL(BASE + '/reports');
   log('after delete, clips listed:', await p.locator('a[href^="/clips/"]').count());
   log('storage objects left:', fs.readdirSync(path.resolve(process.env.REPO, process.env.LOCAL_DATA_DIR || '.data', 'storage/objects'), { recursive: true }).filter(f => f.endsWith('.mp4')).length);
 
@@ -217,8 +217,19 @@ const log = (...a) => console.log('•', ...a);
   log('training points exported:', exported.length, exported[0] ? exported[0].kinds.join(',') + ' | ' + exported[0].description : '');
   await p.goto(BASE + '/dev/outbox');
   log('newest email:', (await p.locator('li .font-medium').first().innerText()));
+  await p.goto(BASE + '/reports');
+  log('my reports lists reports:', await p.locator('main a[href^="/reports/"]').count(), '| clips:', await p.locator('main a[href^="/clips/"]').count());
   await p.goto(BASE + '/my-aim');
-  log('my aim lists reports:', await p.locator('a[href^="/reports/"]').count());
+  log('my aim lists reports:', await p.locator('main a[href^="/reports/"]').count(), '(they moved to My reports)');
+  // 10. out of uploads: what a Free player sees (admin preview; nothing uploads)
+  await p.goto(BASE + '/upload?preview=out-of-uploads');
+  log('out of uploads, on opening:', (await p.locator('[data-testid=upload-paused] h2').innerText()), '| upgrade links to', await p.locator('[data-testid=upgrade-plan]').getAttribute('href'));
+  await p.goto(BASE + '/upload?preview=popup');
+  await p.setInputFiles('[data-testid=clip-input]', SP + '/clips/my_clip.mp4');
+  await p.locator('[data-testid=out-of-clips]').waitFor();
+  log('adding a clip with none left opens:', await p.locator('[data-testid=out-of-clips] h2').innerText(), '| note:', await p.getByText(/out of uploads for this month/).innerText());
+  await p.getByRole('button', { name: 'Not now' }).click();
+  log('pop-up closed:', (await p.locator('[data-testid=out-of-clips]').count()) === 0);
 
   log('page errors (5 connection resets are the dropped part):', errs.length, errs.map(e => e.slice(0, 160)));
   log('screenshots in', SP + '/shots');
